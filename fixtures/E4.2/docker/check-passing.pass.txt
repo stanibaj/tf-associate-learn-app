@@ -1,0 +1,94 @@
+docker_image.nginx: Refreshing state... [id=sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdcenginx:stable-alpine]
+data.http.web: Reading...
+data.http.web: Read complete after 0s [id=http://localhost:8080/]
+docker_container.web: Refreshing state... [id=4c2536345a80543d53290ff1030abddbee9103bb15f44ba3bba2b38caa0685a1]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.http.web will be read during apply
+  # (config will be reloaded to verify a check block)
+ <= data "http" "web" {
+      + body                 = <<-EOT
+            <!DOCTYPE html>
+            <html>
+            <head>
+            <title>Welcome to nginx!</title>
+            <style>
+            html { color-scheme: light dark; }
+            body { width: 35em; margin: 0 auto;
+            font-family: Tahoma, Verdana, Arial, sans-serif; }
+            </style>
+            </head>
+            <body>
+            <h1>Welcome to nginx!</h1>
+            <p>If you see this page, nginx is successfully installed and working.
+            Further configuration is required for the web server, reverse proxy, 
+            API gateway, load balancer, content cache, or other features.</p>
+            
+            <p>For online documentation and support please refer to
+            <a href="https://nginx.org/">nginx.org</a>.<br/>
+            To engage with the community please visit
+            <a href="https://community.nginx.org/">community.nginx.org</a>.<br/>
+            For enterprise grade support, professional services, additional 
+            security features and capabilities please refer to
+            <a href="https://f5.com/nginx">f5.com/nginx</a>.</p>
+            
+            <p><em>Thank you for using nginx.</em></p>
+            </body>
+            </html>
+        EOT
+      + id                   = "http://localhost:8080/"
+      + response_body        = <<-EOT
+            <!DOCTYPE html>
+            <html>
+            <head>
+            <title>Welcome to nginx!</title>
+            <style>
+            html { color-scheme: light dark; }
+            body { width: 35em; margin: 0 auto;
+            font-family: Tahoma, Verdana, Arial, sans-serif; }
+            </style>
+            </head>
+            <body>
+            <h1>Welcome to nginx!</h1>
+            <p>If you see this page, nginx is successfully installed and working.
+            Further configuration is required for the web server, reverse proxy, 
+            API gateway, load balancer, content cache, or other features.</p>
+            
+            <p>For online documentation and support please refer to
+            <a href="https://nginx.org/">nginx.org</a>.<br/>
+            To engage with the community please visit
+            <a href="https://community.nginx.org/">community.nginx.org</a>.<br/>
+            For enterprise grade support, professional services, additional 
+            security features and capabilities please refer to
+            <a href="https://f5.com/nginx">f5.com/nginx</a>.</p>
+            
+            <p><em>Thank you for using nginx.</em></p>
+            </body>
+            </html>
+        EOT
+      + response_body_base64 = "PCFET0NUWVBFIGh0bWw+CjxodG1sPgo8aGVhZD4KPHRpdGxlPldlbGNvbWUgdG8gbmdpbnghPC90aXRsZT4KPHN0eWxlPgpodG1sIHsgY29sb3Itc2NoZW1lOiBsaWdodCBkYXJrOyB9CmJvZHkgeyB3aWR0aDogMzVlbTsgbWFyZ2luOiAwIGF1dG87CmZvbnQtZmFtaWx5OiBUYWhvbWEsIFZlcmRhbmEsIEFyaWFsLCBzYW5zLXNlcmlmOyB9Cjwvc3R5bGU+CjwvaGVhZD4KPGJvZHk+CjxoMT5XZWxjb21lIHRvIG5naW54ITwvaDE+CjxwPklmIHlvdSBzZWUgdGhpcyBwYWdlLCBuZ2lueCBpcyBzdWNjZXNzZnVsbHkgaW5zdGFsbGVkIGFuZCB3b3JraW5nLgpGdXJ0aGVyIGNvbmZpZ3VyYXRpb24gaXMgcmVxdWlyZWQgZm9yIHRoZSB3ZWIgc2VydmVyLCByZXZlcnNlIHByb3h5LCAKQVBJIGdhdGV3YXksIGxvYWQgYmFsYW5jZXIsIGNvbnRlbnQgY2FjaGUsIG9yIG90aGVyIGZlYXR1cmVzLjwvcD4KCjxwPkZvciBvbmxpbmUgZG9jdW1lbnRhdGlvbiBhbmQgc3VwcG9ydCBwbGVhc2UgcmVmZXIgdG8KPGEgaHJlZj0iaHR0cHM6Ly9uZ2lueC5vcmcvIj5uZ2lueC5vcmc8L2E+Ljxici8+ClRvIGVuZ2FnZSB3aXRoIHRoZSBjb21tdW5pdHkgcGxlYXNlIHZpc2l0CjxhIGhyZWY9Imh0dHBzOi8vY29tbXVuaXR5Lm5naW54Lm9yZy8iPmNvbW11bml0eS5uZ2lueC5vcmc8L2E+Ljxici8+CkZvciBlbnRlcnByaXNlIGdyYWRlIHN1cHBvcnQsIHByb2Zlc3Npb25hbCBzZXJ2aWNlcywgYWRkaXRpb25hbCAKc2VjdXJpdHkgZmVhdHVyZXMgYW5kIGNhcGFiaWxpdGllcyBwbGVhc2UgcmVmZXIgdG8KPGEgaHJlZj0iaHR0cHM6Ly9mNS5jb20vbmdpbngiPmY1LmNvbS9uZ2lueDwvYT4uPC9wPgoKPHA+PGVtPlRoYW5rIHlvdSBmb3IgdXNpbmcgbmdpbnguPC9lbT48L3A+CjwvYm9keT4KPC9odG1sPgo="
+      + response_headers     = {
+          + "Accept-Ranges"  = "bytes"
+          + "Connection"     = "keep-alive"
+          + "Content-Length" = "896"
+          + "Content-Type"   = "text/html"
+          + "Date"           = "Mon, 21 Dec 2026 14:13:06 GMT"
+          + "Etag"           = "\"6b11cbac-380\""
+          + "Last-Modified"  = "Thu, 03 Dec 2026 20:06:04 GMT"
+          + "Server"         = "nginx/1.30.9"
+        }
+      + status_code          = 200
+      + url                  = "http://localhost:8080/"
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

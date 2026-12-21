@@ -1,0 +1,8 @@
+
+Error: Reference to undeclared resource
+
+  on main.tf line 10, in resource "docker_container" "web":
+  10:   image = docker_image.ngnix.image_id
+
+A managed resource "docker_image" "ngnix" has not been declared in the root
+module.

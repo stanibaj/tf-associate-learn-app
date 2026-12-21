@@ -1,0 +1,7 @@
+2026-12-21T17:00:53.163+0100 [INFO]  Terraform version: 1.12.2
+2026-12-21T17:00:53.165+0100 [INFO]  Go runtime version: go1.24.2
+2026-12-21T17:00:53.165+0100 [INFO]  CLI args: []string{"terraform", "version"}
+2026-12-21T17:00:53.167+0100 [INFO]  CLI command args: []string{"version"}
+Terraform v1.12.2
+on linux_amd64
++ provider registry.terraform.io/hashicorp/google v8.12.0

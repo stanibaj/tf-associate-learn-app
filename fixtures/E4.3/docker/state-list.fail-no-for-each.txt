@@ -1,0 +1,4 @@
+docker_container.by_count[0]
+docker_container.by_count[1]
+docker_container.by_count[2]
+docker_image.nginx

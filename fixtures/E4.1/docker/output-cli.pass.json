@@ -1,0 +1,12 @@
+{
+  "greeting": {
+    "sensitive": false,
+    "type": "string",
+    "value": "from-cli"
+  },
+  "owner": {
+    "sensitive": false,
+    "type": "string",
+    "value": "tfx-m3v8p"
+  }
+}

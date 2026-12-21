@@ -1,0 +1,4 @@
+docker_container.probe
+docker_container.web
+docker_image.nginx
+docker_network.app

@@ -1,0 +1,16 @@
+
+Error: Reference to undeclared resource
+
+  on main.tf line 7, in resource "google_compute_subnetwork" "web":
+   7:   network       = data.google_compute_network.shared.id
+
+A data resource "google_compute_network" "shared" has not been declared in
+the root module.
+
+Error: Reference to undeclared resource
+
+  on outputs.tf line 2, in output "network_name":
+   2:   value = data.google_compute_network.shared.name
+
+A data resource "google_compute_network" "shared" has not been declared in
+the root module.

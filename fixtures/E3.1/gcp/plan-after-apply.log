@@ -1,0 +1,7 @@
+google_storage_bucket.web: Refreshing state... [id=web-tfx-g3a1b]
+google_storage_bucket_object.index: Refreshing state... [id=web-tfx-g3a1b-index.html]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.

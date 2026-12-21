@@ -1,0 +1,20 @@
+Initializing the backend...
+Initializing modules...
+Downloading registry.terraform.io/terraform-google-modules/cloud-storage/google 11.1.2 for bucket...
+- bucket in .terraform/modules/bucket/modules/simple_bucket
+Downloading registry.terraform.io/terraform-google-modules/kms/google 4.2.1 for bucket.encryption_key...
+- bucket.encryption_key in .terraform/modules/bucket.encryption_key
+Initializing provider plugins...
+- Reusing previous version of hashicorp/google from the dependency lock file
+
+Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/google: locked provider registry.terraform.io/hashicorp/google
+8.12.0 does not match configured version constraint >= 5.31.0, >= 6.9.0, <
+8.0.0, ~> 8.12, < 9.0.0; must use terraform init -upgrade to allow selection
+of new versions
+
+To see which modules are currently depending on hashicorp/google and what
+versions are specified, run the following command:
+    terraform providers

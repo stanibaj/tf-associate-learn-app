@@ -1,0 +1,8 @@
+google_compute_network.app: Refreshing state... [id=projects/my-practice-project/global/networks/vpc-tfx-l3g7p]
+google_storage_bucket.web: Refreshing state... [id=web-tfx-l3g7p]
+google_storage_bucket.probe: Refreshing state... [id=probe-tfx-l3g7p]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.

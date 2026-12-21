@@ -1,0 +1,17 @@
+{
+  "network_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "shared-tfx-d4g8k"
+  },
+  "subnet_label": {
+    "sensitive": false,
+    "type": "string",
+    "value": "web-tfx-d4g8k@US-CENTRAL1"
+  },
+  "subnet_range": {
+    "sensitive": false,
+    "type": "string",
+    "value": "10.0.2.0/24"
+  }
+}

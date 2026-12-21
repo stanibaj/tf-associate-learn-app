@@ -1,0 +1,48 @@
+google_storage_bucket.logs: Refreshing state... [id=logs-tfx-e5g3j]
+google_storage_bucket.web: Refreshing state... [id=web-tfx-e5g3j]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+-/+ destroy and then create replacement
+
+Terraform will perform the following actions:
+
+  # google_storage_bucket.web will be replaced, as requested
+-/+ resource "google_storage_bucket" "web" {
+      - default_event_based_hold    = false -> null
+      - enable_object_retention     = false -> null
+      ~ id                          = "web-tfx-e5g3j" -> (known after apply)
+      - labels                      = {} -> null
+        name                        = "web-tfx-e5g3j"
+      ~ project                     = "my-practice-project" -> (known after apply)
+      ~ project_number              = 123456789012 -> (known after apply)
+      ~ public_access_prevention    = "inherited" -> (known after apply)
+      - requester_pays              = false -> null
+      + rpo                         = (known after apply)
+      ~ self_link                   = "https://www.googleapis.com/storage/v1/b/web-tfx-e5g3j" -> (known after apply)
+      ~ time_created                = "2026-12-21T15:57:23.489Z" -> (known after apply)
+      ~ updated                     = "2026-12-21T15:57:23.489Z" -> (known after apply)
+      ~ url                         = "gs://web-tfx-e5g3j" -> (known after apply)
+        # (7 unchanged attributes hidden)
+
+      - hierarchical_namespace {
+          - enabled = false -> null
+        }
+
+      ~ soft_delete_policy (known after apply)
+      - soft_delete_policy {
+          - effective_time             = "2026-12-21T15:57:23.489Z" -> null
+          - retention_duration_seconds = 604800 -> null
+        }
+
+      ~ versioning (known after apply)
+
+      ~ website (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

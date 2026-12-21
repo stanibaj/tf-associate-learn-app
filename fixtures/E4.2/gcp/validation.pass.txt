@@ -1,0 +1,14 @@
+
+Planning failed. Terraform encountered an error while generating this plan.
+
+
+Error: Invalid value for variable
+
+  on variables.tf line 11:
+  11: variable "retention_days" {
+    ├────────────────
+    │ var.retention_days is 90
+
+retention_days must be between 1 and 30.
+
+This was checked by the validation rule at variables.tf:16,3-13.

@@ -1,0 +1,33 @@
+# tf-associate (Terraform Associate 004 practice app)
+
+Static React + Vite app; all verification runs in the browser. Source of truth:
+`docs/spec.md`. Decisions where the spec is silent: `docs/DECISIONS.md`.
+Deployment: the homelab (`~/homelab/docs/app-onboarding.md`), app name `tf-associate`.
+
+## Rules
+
+- Every expected value, plan line and JSON path in an exercise comes from a real
+  run with `tools/terraform` (1.12.2) and real Docker, saved under `fixtures/`.
+  Never write expected output from memory.
+- Never add code that sends pasted output anywhere, and never store pastes.
+- Write all questions yourself.
+- Run `npm run lint && npm test && npm run build` before claiming anything works;
+  `npm run test:e2e` for the browser path.
+- Docker in this session: the user's shell may predate the docker group, so run
+  Docker and Terraform-with-Docker commands via `sg docker -c '...'`.
+
+## Project skills (`.claude/skills/`, pinned in SOURCES.md)
+
+| Skill | Use it when |
+| --- | --- |
+| frontend-design | Changing layout, palette, type or adding a screen |
+| web-design-guidelines | Before each UI review: audit components for accessibility/UX |
+| webapp-testing | Driving the built app in a browser: screenshots, console logs |
+| vercel-react-best-practices | Writing or reviewing React components (ignore Next.js/server rules) |
+| test-driven-development | Any engine, storage or flow change: test first, watch it fail |
+| systematic-debugging | Any failing test or unexpected Terraform output |
+| verification-before-completion | Before saying something is done or passing |
+| terraform-style-guide | Writing starter, fixture or solution configs |
+| terraform-test | Writing `.tftest.hcl` tests |
+
+When skills conflict: the spec wins, then accessibility.

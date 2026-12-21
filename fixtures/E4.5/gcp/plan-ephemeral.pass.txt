@@ -1,0 +1,17 @@
+
+Error: Invalid use of ephemeral value
+
+  with google_storage_bucket_object.config,
+  on main.tf line 11, in resource "google_storage_bucket_object" "config":
+  11:   content = "API_KEY=${var.api_key}"
+
+Ephemeral values are not valid for "content", because it is not a write-only
+attribute and must be persisted to state.
+
+Error: Ephemeral value not allowed
+
+  on outputs.tf line 3, in output "api_key_used":
+   3:   value       = var.api_key
+
+This output value is not declared as returning an ephemeral value, so it
+cannot be set to a result derived from an ephemeral value.

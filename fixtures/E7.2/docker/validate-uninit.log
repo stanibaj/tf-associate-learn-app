@@ -1,0 +1,7 @@
+
+Error: Missing required provider
+
+This configuration requires provider
+registry.terraform.io/kreuzwerker/docker, but that provider isn't available.
+You may be able to install it automatically by running:
+  terraform init

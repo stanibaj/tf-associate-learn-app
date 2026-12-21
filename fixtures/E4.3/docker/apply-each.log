@@ -1,0 +1,86 @@
+docker_image.nginx: Refreshing state... [id=sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdcenginx:stable-alpine]
+docker_container.by_key["c"]: Refreshing state... [id=d8a4fcc5a91f1cb48a365a2f0028f8045fe3c8fd73e3c73326deb6dda6b86890]
+docker_container.by_count[1]: Refreshing state... [id=881d710f2541e0a307773b13419160a66d5be6f14e47739136220323d2b2b172]
+docker_container.by_key["b"]: Refreshing state... [id=26db8e04d6069a63ecfc7779d089e3bef9ccde40eb0d2e48f38065ad413abf32]
+docker_container.by_count[0]: Refreshing state... [id=2d5b382676afce7bd08f27a4314f96da90f9a9f340092bc4a77fae8870af55b0]
+docker_container.by_key["a"]: Refreshing state... [id=7a89052d59a941e22db65ed4c3ae13874acabf23a9169bc56fbc58d6deb49c66]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # docker_container.by_key["b"] will be destroyed
+  # (because key ["b"] is not in for_each map)
+  - resource "docker_container" "by_key" {
+      - attach                                      = false -> null
+      - command                                     = [
+          - "nginx",
+          - "-g",
+          - "daemon off;",
+        ] -> null
+      - container_read_refresh_timeout_milliseconds = 15000 -> null
+      - cpu_shares                                  = 0 -> null
+      - dns                                         = [] -> null
+      - dns_opts                                    = [] -> null
+      - dns_search                                  = [] -> null
+      - entrypoint                                  = [
+          - "/docker-entrypoint.sh",
+        ] -> null
+      - env                                         = [] -> null
+      - group_add                                   = [] -> null
+      - hostname                                    = "26db8e04d606" -> null
+      - id                                          = "26db8e04d6069a63ecfc7779d089e3bef9ccde40eb0d2e48f38065ad413abf32" -> null
+      - image                                       = "sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce" -> null
+      - init                                        = false -> null
+      - ipc_mode                                    = "private" -> null
+      - log_driver                                  = "json-file" -> null
+      - log_opts                                    = {} -> null
+      - logs                                        = false -> null
+      - max_retry_count                             = 0 -> null
+      - memory                                      = 0 -> null
+      - memory_reservation                          = 0 -> null
+      - memory_swap                                 = 0 -> null
+      - must_run                                    = true -> null
+      - name                                        = "each-tfx-c4f7e-b" -> null
+      - network_data                                = [
+          - {
+              - gateway                   = "172.17.0.1"
+              - global_ipv6_prefix_length = 0
+              - ip_address                = "172.17.0.6"
+              - ip_prefix_length          = 16
+              - mac_address               = "c6:dd:6f:f3:fa:52"
+              - network_name              = "bridge"
+                # (2 unchanged attributes hidden)
+            },
+        ] -> null
+      - network_mode                                = "bridge" -> null
+      - privileged                                  = false -> null
+      - publish_all_ports                           = false -> null
+      - read_only                                   = false -> null
+      - remove_volumes                              = true -> null
+      - restart                                     = "no" -> null
+      - rm                                          = false -> null
+      - runtime                                     = "runc" -> null
+      - security_opts                               = [] -> null
+      - shm_size                                    = 64 -> null
+      - start                                       = true -> null
+      - stdin_open                                  = false -> null
+      - stop_signal                                 = "SIGQUIT" -> null
+      - stop_timeout                                = 0 -> null
+      - storage_opts                                = {} -> null
+      - sysctls                                     = {} -> null
+      - tmpfs                                       = {} -> null
+      - tty                                         = false -> null
+      - wait                                        = false -> null
+      - wait_timeout                                = 60 -> null
+      - working_dir                                 = "/" -> null
+        # (6 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 0 to change, 1 to destroy.
+docker_container.by_key["b"]: Destroying... [id=26db8e04d6069a63ecfc7779d089e3bef9ccde40eb0d2e48f38065ad413abf32]
+docker_container.by_key["b"]: Destruction complete after 0s
+
+Apply complete! Resources: 0 added, 0 changed, 1 destroyed.

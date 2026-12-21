@@ -1,0 +1,11 @@
+data.google_compute_network.shared: Reading...
+
+Planning failed. Terraform encountered an error while generating this plan.
+
+
+Error: projects/my-practice-project/global/networks/shared-tfx-d4g8k not found
+
+  with data.google_compute_network.shared,
+  on main.tf line 1, in data "google_compute_network" "shared":
+   1: data "google_compute_network" "shared" {
+

@@ -1,0 +1,5 @@
+docker_container.by_count[0]
+docker_container.by_count[1]
+docker_container.by_key["a"]
+docker_container.by_key["c"]
+docker_image.nginx

@@ -1,0 +1,8 @@
+
+Error: Module not installed
+
+  on main.tf line 14:
+  14: module "green" {
+
+This module is not yet installed. Run "terraform init" to install all modules
+required by this configuration.

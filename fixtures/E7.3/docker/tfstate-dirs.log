@@ -1,0 +1,2 @@
+terraform.tfstate.d/dev
+terraform.tfstate.d/prod

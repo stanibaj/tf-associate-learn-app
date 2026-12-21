@@ -1,0 +1,7 @@
+
+Error: Reference to undeclared module
+
+  on outputs.tf line 3, in output "urls":
+   3:   value       = [module.blue.url, module.green.url]
+
+No module call named "green" is declared in the root module.

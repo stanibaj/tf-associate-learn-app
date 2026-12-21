@@ -1,0 +1,15 @@
+
+Error: Workspace is not empty
+
+Workspace "prod" is currently tracking the following resource instances:
+  - docker_container.web
+  - docker_image.nginx
+
+Deleting this workspace would cause Terraform to lose track of any associated
+remote objects, which would then require you to delete them manually outside
+of Terraform. You should destroy these objects with Terraform before deleting
+the workspace.
+
+If you want to delete this workspace anyway, and have Terraform forget about
+these managed objects, use the -force option to disable this safety check.
+

@@ -1,0 +1,17 @@
+
+Error: Invalid use of ephemeral value
+
+  with docker_container.web,
+  on main.tf line 9, in resource "docker_container" "web":
+   9:   env   = ["API_KEY=${var.api_key}"]
+
+Ephemeral values are not valid for "env", because it is not a write-only
+attribute and must be persisted to state.
+
+Error: Ephemeral value not allowed
+
+  on outputs.tf line 3, in output "api_key_used":
+   3:   value       = var.api_key
+
+This output value is not declared as returning an ephemeral value, so it
+cannot be set to a result derived from an ephemeral value.

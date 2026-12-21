@@ -1,0 +1,29 @@
+google_storage_bucket.logs: Refreshing state... [id=logs-tfx-r6g1d]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+
+Terraform will perform the following actions:
+
+ # google_storage_bucket.app will no longer be managed by Terraform, but will not be destroyed
+ # (destroy = false is set in the configuration)
+ . resource "google_storage_bucket" "app" {
+        id                          = "web-tfx-r6g1d"
+        name                        = "web-tfx-r6g1d"
+        # (18 unchanged attributes hidden)
+
+        # (2 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+Warning: Some objects will no longer be managed by Terraform
+
+If you apply this plan, Terraform will discard its tracking information for
+the following objects, but it will not delete them:
+ - google_storage_bucket.app
+
+After applying this plan, Terraform will no longer manage these objects. You
+will need to import them into Terraform to manage them again.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.

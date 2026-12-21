@@ -1,0 +1,4 @@
+google_storage_bucket.web: Creating...
+google_storage_bucket.web: Creation complete after 4s [id=web-tfx-s8g4m]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.

@@ -1,0 +1,18 @@
+
+Error: Error acquiring the state lock
+
+Error message: Workspace is already locked: default
+Lock Info:
+  ID:        2785e5ee-b378-7828-d89f-9940f0ddf8a4
+  Path:      
+  Operation: OperationTypePlan
+  Who:       learner@laptop
+  Version:   1.12.2
+  Created:   2026-12-21 14:28:57.834671086 +0000 UTC
+  Info:      
+
+
+Terraform acquires a state lock to protect the state from being written
+by multiple users at the same time. Please resolve the issue above and try
+again. For most commands, you can disable locking with the "-lock=false"
+flag, but this is not recommended.

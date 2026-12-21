@@ -1,0 +1,13 @@
+
+Planning failed. Terraform encountered an error while generating this plan.
+
+
+Error: Resource precondition failed
+
+  on main.tf line 18, in resource "google_storage_bucket" "web":
+  18:       condition     = !(var.environment == "prod" && var.force_destroy)
+    ├────────────────
+    │ var.environment is "prod"
+    │ var.force_destroy is true
+
+Never set force_destroy on a prod bucket.

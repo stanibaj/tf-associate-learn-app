@@ -1,0 +1,21 @@
+Acquiring state lock. This may take a few moments...
+
+Error: Error acquiring the state lock
+
+Error message: writing "gs://tfstate-tfx-b9g2v/e6-4/default.tflock" failed:
+googleapi: Error 412: At least one of the pre-conditions you specified did
+not hold., conditionNotMet
+Lock Info:
+  ID:        1797868425296787
+  Path:      gs://tfstate-tfx-b9g2v/e6-4/default.tflock
+  Operation: OperationTypeInvalid
+  Who:       learner@laptop
+  Version:   1.12.2
+  Created:   2026-12-21 15:53:45.173195335 +0000 UTC
+  Info:      
+
+
+Terraform acquires a state lock to protect the state from being written
+by multiple users at the same time. Please resolve the issue above and try
+again. For most commands, you can disable locking with the "-lock=false"
+flag, but this is not recommended.

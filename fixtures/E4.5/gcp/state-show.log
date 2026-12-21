@@ -1,0 +1,26 @@
+# google_storage_bucket_object.config:
+resource "google_storage_bucket_object" "config" {
+    bucket              = "web-tfx-x3g9w"
+    cache_control       = null
+    content             = (sensitive value)
+    content_disposition = null
+    content_encoding    = null
+    content_language    = null
+    content_type        = "text/plain; charset=utf-8"
+    crc32c              = "xSnUog=="
+    deletion_policy     = "DELETE"
+    detect_md5hash      = "6wHRXCnM5ccAC37bH174zQ=="
+    event_based_hold    = false
+    generation          = 1797866901350787
+    id                  = "web-tfx-x3g9w-config.env"
+    kms_key_name        = null
+    md5hash             = "6wHRXCnM5ccAC37bH174zQ=="
+    md5hexhash          = "eb01d15c29cce5c7000b7edb1f5ef8cd"
+    media_link          = "https://storage.googleapis.com/download/storage/v1/b/web-tfx-x3g9w/o/config.env?generation=1797866901350787&alt=media"
+    name                = "config.env"
+    output_name         = "config.env"
+    self_link           = "https://www.googleapis.com/storage/v1/b/web-tfx-x3g9w/o/config.env"
+    source_md5hash      = null
+    storage_class       = "STANDARD"
+    temporary_hold      = false
+}

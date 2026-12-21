@@ -1,0 +1,7 @@
+
+Error: Unsupported block type
+
+  on main.tf line 12, in resource "docker_container" "web":
+  12:   port {
+
+Blocks of type "port" are not expected here. Did you mean "host"?

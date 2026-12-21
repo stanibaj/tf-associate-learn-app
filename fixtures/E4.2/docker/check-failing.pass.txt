@@ -1,0 +1,60 @@
+docker_image.nginx: Refreshing state... [id=sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdcenginx:stable-alpine]
+data.http.web: Reading...
+data.http.web: Read complete after 0s [id=http://localhost:8080/health]
+docker_container.web: Refreshing state... [id=4c2536345a80543d53290ff1030abddbee9103bb15f44ba3bba2b38caa0685a1]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.http.web will be read during apply
+  # (config will be reloaded to verify a check block)
+ <= data "http" "web" {
+      + body                 = <<-EOT
+            <html>
+            <head><title>404 Not Found</title></head>
+            <body>
+            <center><h1>404 Not Found</h1></center>
+            <hr><center>nginx/1.30.9</center>
+            </body>
+            </html>
+        EOT
+      + id                   = "http://localhost:8080/health"
+      + response_body        = <<-EOT
+            <html>
+            <head><title>404 Not Found</title></head>
+            <body>
+            <center><h1>404 Not Found</h1></center>
+            <hr><center>nginx/1.30.9</center>
+            </body>
+            </html>
+        EOT
+      + response_body_base64 = "PGh0bWw+DQo8aGVhZD48dGl0bGU+NDA0IE5vdCBGb3VuZDwvdGl0bGU+PC9oZWFkPg0KPGJvZHk+DQo8Y2VudGVyPjxoMT40MDQgTm90IEZvdW5kPC9oMT48L2NlbnRlcj4NCjxocj48Y2VudGVyPm5naW54LzEuMzAuOTwvY2VudGVyPg0KPC9ib2R5Pg0KPC9odG1sPg0K"
+      + response_headers     = {
+          + "Connection"     = "keep-alive"
+          + "Content-Length" = "153"
+          + "Content-Type"   = "text/html"
+          + "Date"           = "Mon, 21 Dec 2026 14:13:04 GMT"
+          + "Server"         = "nginx/1.30.9"
+        }
+      + status_code          = 404
+      + url                  = "http://localhost:8080/health"
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+Warning: Check block assertion failed
+
+  on main.tf line 29, in check "web_responds":
+  29:     condition     = data.http.web.status_code == 200
+    ├────────────────
+    │ data.http.web.status_code is 404
+
+nginx did not answer with HTTP 200.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

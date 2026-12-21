@@ -1,0 +1,14 @@
+Initializing the backend...
+Initializing provider plugins...
+- Finding latest version of hashicorp/docker...
+
+Error: Failed to query available provider packages
+
+Could not retrieve the list of available versions for provider
+hashicorp/docker: provider registry registry.terraform.io does not have a
+provider named registry.terraform.io/hashicorp/docker
+
+Did you intend to use kreuzwerker/docker? If so, you must specify that source
+address in each module which requires that provider. To see which modules are
+currently depending on hashicorp/docker, run the following command:
+    terraform providers

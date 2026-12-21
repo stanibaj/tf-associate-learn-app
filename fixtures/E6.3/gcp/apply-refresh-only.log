@@ -1,0 +1,66 @@
+google_storage_bucket.web: Refreshing state... [id=web-tfx-f2g6s]
+google_storage_bucket.logs: Refreshing state... [id=logs-tfx-f2g6s]
+
+Note: Objects have changed outside of Terraform
+
+Terraform detected the following changes made outside of Terraform since the
+last "terraform apply" which may have affected this plan:
+
+  # google_storage_bucket.logs has changed
+  ~ resource "google_storage_bucket" "logs" {
+        id                          = "logs-tfx-f2g6s"
+      + labels                      = {}
+        name                        = "logs-tfx-f2g6s"
+        # (17 unchanged attributes hidden)
+
+        # (2 unchanged blocks hidden)
+    }
+
+  # google_storage_bucket.web has been deleted
+  - resource "google_storage_bucket" "web" {
+      - default_event_based_hold    = false -> null
+      - deletion_policy             = "DELETE" -> null
+      - effective_labels            = {
+          - "goog-terraform-provisioned" = "true"
+          - "owner"                      = "tfx-f2g6s"
+        } -> null
+      - enable_object_retention     = false -> null
+      - force_destroy               = true -> null
+      - id                          = "web-tfx-f2g6s" -> null
+      - labels                      = {
+          - "owner" = "tfx-f2g6s"
+        } -> null
+      - location                    = "US-CENTRAL1" -> null
+      - name                        = "web-tfx-f2g6s" -> null
+      - project                     = "my-practice-project" -> null
+      - project_number              = 123456789012 -> null
+      - public_access_prevention    = "inherited" -> null
+      - requester_pays              = false -> null
+      - self_link                   = "https://www.googleapis.com/storage/v1/b/web-tfx-f2g6s" -> null
+      - storage_class               = "STANDARD" -> null
+      - terraform_labels            = {
+          - "goog-terraform-provisioned" = "true"
+          - "owner"                      = "tfx-f2g6s"
+        } -> null
+      - time_created                = "2026-12-21T15:49:27.355Z" -> null
+      - uniform_bucket_level_access = true -> null
+      - updated                     = "2026-12-21T15:49:27.355Z" -> null
+      - url                         = "gs://web-tfx-f2g6s" -> null
+
+      - hierarchical_namespace {
+          - enabled = false -> null
+        }
+
+      - soft_delete_policy {
+          - effective_time             = "2026-12-21T15:49:27.355Z" -> null
+          - retention_duration_seconds = 604800 -> null
+        }
+    }
+
+
+This is a refresh-only plan, so Terraform will not take any actions to undo
+these. If you were expecting these changes then you can apply this plan to
+record the updated values in the Terraform state without changing any remote
+objects.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.

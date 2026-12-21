@@ -1,0 +1,4 @@
+module.blue.google_storage_bucket.this
+module.blue.google_storage_bucket_object.index
+module.green.google_storage_bucket.this
+module.green.google_storage_bucket_object.index

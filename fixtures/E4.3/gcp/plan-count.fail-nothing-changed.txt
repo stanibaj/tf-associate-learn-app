@@ -1,0 +1,9 @@
+google_storage_bucket.by_key["c"]: Refreshing state... [id=each-tfx-c9g3r-c]
+google_storage_bucket.by_count[1]: Refreshing state... [id=count-tfx-c9g3r-c]
+google_storage_bucket.by_key["a"]: Refreshing state... [id=each-tfx-c9g3r-a]
+google_storage_bucket.by_count[0]: Refreshing state... [id=count-tfx-c9g3r-a]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.

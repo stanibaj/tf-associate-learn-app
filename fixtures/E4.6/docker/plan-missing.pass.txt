@@ -1,0 +1,25 @@
+data.docker_network.shared: Reading...
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform planned the following actions, but then encountered a problem:
+
+  # docker_image.nginx will be created
+  + resource "docker_image" "nginx" {
+      + id           = (known after apply)
+      + image_id     = (known after apply)
+      + keep_locally = true
+      + name         = "nginx:stable-alpine"
+      + repo_digest  = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Error: Could not find docker network: Error response from daemon: network shared-tfx-d7s3h not found
+
+  with data.docker_network.shared,
+  on main.tf line 6, in data "docker_network" "shared":
+   6: data "docker_network" "shared" {
+

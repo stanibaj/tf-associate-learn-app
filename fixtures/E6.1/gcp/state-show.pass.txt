@@ -1,0 +1,35 @@
+# google_storage_bucket.web:
+resource "google_storage_bucket" "web" {
+    default_event_based_hold    = false
+    deletion_policy             = "DELETE"
+    effective_labels            = {
+        "goog-terraform-provisioned" = "true"
+    }
+    enable_object_retention     = false
+    force_destroy               = true
+    id                          = "web-tfx-r6g1d"
+    location                    = "US-CENTRAL1"
+    name                        = "web-tfx-r6g1d"
+    project                     = "my-practice-project"
+    project_number              = 123456789012
+    public_access_prevention    = "inherited"
+    requester_pays              = false
+    self_link                   = "https://www.googleapis.com/storage/v1/b/web-tfx-r6g1d"
+    storage_class               = "STANDARD"
+    terraform_labels            = {
+        "goog-terraform-provisioned" = "true"
+    }
+    time_created                = "2026-12-21T15:40:44.728Z"
+    uniform_bucket_level_access = true
+    updated                     = "2026-12-21T15:40:44.728Z"
+    url                         = "gs://web-tfx-r6g1d"
+
+    hierarchical_namespace {
+        enabled = false
+    }
+
+    soft_delete_policy {
+        effective_time             = "2026-12-21T15:40:44.728Z"
+        retention_duration_seconds = 604800
+    }
+}

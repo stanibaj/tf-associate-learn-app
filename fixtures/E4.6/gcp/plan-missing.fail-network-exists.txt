@@ -1,0 +1,48 @@
+data.google_compute_network.shared: Reading...
+data.google_compute_network.shared: Read complete after 1s [id=projects/my-practice-project/global/networks/shared-tfx-d4g8k]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # google_compute_subnetwork.web will be created
+  + resource "google_compute_subnetwork" "web" {
+      + allow_subnet_cidr_routes_overlap = (known after apply)
+      + creation_timestamp               = (known after apply)
+      + deletion_policy                  = "DELETE"
+      + external_ipv6_prefix             = (known after apply)
+      + fingerprint                      = (known after apply)
+      + gateway_address                  = (known after apply)
+      + id                               = (known after apply)
+      + internal_ipv6_prefix             = (known after apply)
+      + ip_cidr_range                    = "10.0.2.0/24"
+      + ipv6_cidr_range                  = (known after apply)
+      + ipv6_gce_endpoint                = (known after apply)
+      + name                             = "web-tfx-d4g8k"
+      + network                          = "projects/my-practice-project/global/networks/shared-tfx-d4g8k"
+      + private_ip_google_access         = (known after apply)
+      + private_ipv6_google_access       = (known after apply)
+      + project                          = "my-practice-project"
+      + purpose                          = (known after apply)
+      + region                           = "us-central1"
+      + self_link                        = (known after apply)
+      + stack_type                       = (known after apply)
+      + state                            = (known after apply)
+      + subnetwork_id                    = (known after apply)
+
+      + secondary_ip_range (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + network_name = "shared-tfx-d4g8k"
+  + subnet_label = "web-tfx-d4g8k@US-CENTRAL1"
+  + subnet_range = "10.0.2.0/24"
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

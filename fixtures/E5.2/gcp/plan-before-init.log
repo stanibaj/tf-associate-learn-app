@@ -1,0 +1,7 @@
+
+Error: Reference to undeclared module
+
+  on outputs.tf line 3, in output "bucket_url":
+   3:   value       = module.bucket.url
+
+No module call named "bucket" is declared in the root module.

@@ -1,0 +1,8 @@
+
+Error: Reference to undeclared resource
+
+  on main.tf line 11, in resource "google_storage_bucket_object" "index":
+  11:   bucket       = google_storage_bucket.web.name
+
+A managed resource "google_storage_bucket" "web" has not been declared in the
+root module.

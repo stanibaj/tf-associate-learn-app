@@ -1,0 +1,18 @@
+docker_image.nginx: Refreshing state... [id=sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdcenginx:stable-alpine]
+docker_container.app: Refreshing state... [id=275cc1db421e14398ff75f06306c5fadf9759783e372127b9420e460583b0c5e]
+
+Terraform will perform the following actions:
+
+  # docker_container.web has moved to docker_container.app
+    resource "docker_container" "app" {
+        id                                          = "275cc1db421e14398ff75f06306c5fadf9759783e372127b9420e460583b0c5e"
+        name                                        = "web-tfx-r3m8t"
+        # (50 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

@@ -1,0 +1,24 @@
+Running plan in HCP Terraform. Output will stream here. Pressing Ctrl-C
+will stop streaming the logs, but will not stop the plan running remotely.
+
+Preparing the remote plan...
+
+To view this run in a browser, visit:
+https://app.terraform.io/app/my-org/tfx-h8c4n/runs/run-SQayxSZkAYEgWZGh
+
+Waiting for the plan to start...
+
+Terraform v1.12.2
+on linux_amd64
+Initializing plugins and modules...
+terraform_data.greeting: Refreshing state... [id=dcde40d4-6f0d-51ac-8883-66598ac94186]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

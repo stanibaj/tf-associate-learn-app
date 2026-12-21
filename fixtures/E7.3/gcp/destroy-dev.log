@@ -1,0 +1,50 @@
+google_storage_bucket.web: Refreshing state... [id=web-dev-tfx-w5g9m]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # google_storage_bucket.web will be destroyed
+  - resource "google_storage_bucket" "web" {
+      - default_event_based_hold    = false -> null
+      - deletion_policy             = "DELETE" -> null
+      - effective_labels            = {
+          - "goog-terraform-provisioned" = "true"
+        } -> null
+      - enable_object_retention     = false -> null
+      - force_destroy               = true -> null
+      - id                          = "web-dev-tfx-w5g9m" -> null
+      - labels                      = {} -> null
+      - location                    = "US-CENTRAL1" -> null
+      - name                        = "web-dev-tfx-w5g9m" -> null
+      - project                     = "my-practice-project" -> null
+      - project_number              = 123456789012 -> null
+      - public_access_prevention    = "inherited" -> null
+      - requester_pays              = false -> null
+      - self_link                   = "https://www.googleapis.com/storage/v1/b/web-dev-tfx-w5g9m" -> null
+      - storage_class               = "STANDARD" -> null
+      - terraform_labels            = {
+          - "goog-terraform-provisioned" = "true"
+        } -> null
+      - time_created                = "2026-12-21T16:02:32.338Z" -> null
+      - uniform_bucket_level_access = true -> null
+      - updated                     = "2026-12-21T16:02:32.338Z" -> null
+      - url                         = "gs://web-dev-tfx-w5g9m" -> null
+
+      - hierarchical_namespace {
+          - enabled = false -> null
+        }
+
+      - soft_delete_policy {
+          - effective_time             = "2026-12-21T16:02:32.338Z" -> null
+          - retention_duration_seconds = 604800 -> null
+        }
+    }
+
+Plan: 0 to add, 0 to change, 1 to destroy.
+google_storage_bucket.web: Destroying... [id=web-dev-tfx-w5g9m]
+google_storage_bucket.web: Destruction complete after 3s
+
+Destroy complete! Resources: 1 destroyed.

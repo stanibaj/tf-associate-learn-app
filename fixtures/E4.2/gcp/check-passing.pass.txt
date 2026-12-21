@@ -1,0 +1,29 @@
+google_storage_bucket.web: Refreshing state... [id=web-tfx-v2g6q]
+data.google_storage_bucket_object_content.page: Reading...
+google_storage_bucket_object.index: Refreshing state... [id=web-tfx-v2g6q-index.html]
+data.google_storage_bucket_object_content.page: Read complete after 0s [id=web-tfx-v2g6q-index.html]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.google_storage_bucket_object_content.page will be read during apply
+  # (config will be reloaded to verify a check block)
+ <= data "google_storage_bucket_object_content" "page" {
+      + bucket               = "web-tfx-v2g6q"
+      + content              = "ok"
+      + content_base64       = "b2s="
+      + content_base64sha512 = "n7u7Wg8yn5eC4jVvpB2Jz5s2lDJ8GpNNavKp3y1/k2zoNxf7UTGWpM5VSEcXCM1xNMKumbPDV7yrsur8e5t1cA=="
+      + content_hexsha512    = "9fbbbb5a0f329f9782e2356fa41d89cf9b3694327c1a934d6af2a9df2d7f936ce83717fb513196a4ce5548471708cd7134c2ae99b3c357bcabb2eafc7b9b7570"
+      + id                   = "web-tfx-v2g6q-index.html"
+      + name                 = "index.html"
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

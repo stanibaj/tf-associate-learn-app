@@ -1,0 +1,7 @@
+{
+  "bucket_url": {
+    "sensitive": false,
+    "type": "string",
+    "value": "gs://web-tfx-r5g2h"
+  }
+}

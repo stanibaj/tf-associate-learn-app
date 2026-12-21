@@ -1,0 +1,3 @@
+docker_image.nginx
+module.blue.docker_container.this
+module.green.docker_container.this

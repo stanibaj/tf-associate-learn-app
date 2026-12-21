@@ -1,0 +1,6 @@
+docker_container.imported: Refreshing state... [id=fa7570fbce23c6fb4e92c294ab805152f2c9b32f92de21acc68c83407b880354]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.

@@ -1,0 +1,17 @@
+{
+  "container_label": {
+    "sensitive": false,
+    "type": "string",
+    "value": "web-tfx-d7s3h@BRIDGE"
+  },
+  "network_driver": {
+    "sensitive": false,
+    "type": "string",
+    "value": "bridge"
+  },
+  "network_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "shared-tfx-d7s3h"
+  }
+}

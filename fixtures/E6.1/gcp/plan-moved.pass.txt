@@ -1,0 +1,20 @@
+google_storage_bucket.app: Refreshing state... [id=web-tfx-r6g1d]
+google_storage_bucket.logs: Refreshing state... [id=logs-tfx-r6g1d]
+
+Terraform will perform the following actions:
+
+  # google_storage_bucket.web has moved to google_storage_bucket.app
+    resource "google_storage_bucket" "app" {
+        id                          = "web-tfx-r6g1d"
+        name                        = "web-tfx-r6g1d"
+        # (18 unchanged attributes hidden)
+
+        # (2 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

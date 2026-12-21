@@ -1,0 +1,13 @@
+google_storage_bucket.web: Refreshing state... [id=web-tfx-v4g8n]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+greeting = "from-auto-tfvars"
+owner = "tfx-v4g8n"

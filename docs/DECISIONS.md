@@ -1,0 +1,209 @@
+# Decisions
+
+Choices made where the spec is silent or where reality differed from it.
+Newest at the bottom of each section.
+
+## Environment and deployment (answers from the owner, 2026-12-21)
+
+- **Deployment target: the homelab**, following `~/homelab/docs/app-onboarding.md`
+  instead of the spec's Deployment table. CI builds an nginx image, pushes it to
+  Harbor `apps/tf-associate`, and `homelab-iac` deploys it to the production host (test VM
+  first). The spec's "write the deployment in Terraform" does not apply: homelab
+  apps are deployed by `homelab-iac` (Ansible + Compose).
+- **App name `tf-associate`, public** at `https://tf-associate.stab.cloud`.
+- **Repo**: existing `github.com/stanibaj/tf-associate-learn-app`, branch `main`.
+- **GCP variants were recorded in the owner's own GCP project** (not named
+  here; recorders take it from `GCP_PROJECT`).
+- **Container runtime: real Docker Engine.** Podman was tried first: rootless
+  Podman reports `pid_mode = "private"` and default `ulimit`s, which the
+  `kreuzwerker/docker` provider treats as forcing replacement, so every plan
+  after apply wanted to replace the container. A host-side `containers.conf`
+  change did not help, and no maintained Podman provider exists (only
+  `project0/podman` v0.0.1, 2022). The owner installed Docker 29.10.2.
+- **Terraform 1.12.2** (latest 1.12 patch), downloaded into `tools/` (gitignored,
+  checksum-verified) and used for every fixture. The host's global Terraform is
+  1.16.4 and is not used for fixtures.
+
+- **E8.1 was recorded in the owner's HCP Terraform organization** (free plan,
+  not named here; the recorder takes it from `HCP_ORG`, and the CLI is logged
+  in with `terraform login`). Fixtures replace
+  the name with `my-org`.
+
+## Content model
+
+- `planCounts` questions carry `expected: { add, change, destroy, import? }`,
+  taken from a real run. The spec's type had no answer field, so a planCounts
+  prediction could not be scored otherwise.
+- `textMatches` checks carry a required `describe` string. The feedback rule
+  needs the hint to say what was looked for; a regex alone can't say that in words.
+- Check objects use `kind` as the discriminator (like steps and questions), so
+  `resourceCount` keeps the spec's `type` parameter name for the resource type.
+- `terraformVersion` failures have status `warn`, which does not block a step.
+- Starter files live in `starter/<id>/<provider>/` and are imported into the
+  exercise files with Vite `?raw`, so the shown, downloaded and tested configs
+  are the same files.
+- A paste step runs exactly one command (the schema test forbids `&&`). Commands
+  such as `apply` that produce their own output go in an instruction step
+  before the paste, so the paste stays parseable (pure JSON or one command's text).
+
+- **Documentation links (owner request, 2026-12-21).** Each variant has a
+  required `docs` list shown under "Reference docs" in Set up, and an
+  instruction step can add `docs` shown as "Syntax help" right below it. All
+  URLs live in `src/content/docs.ts`. Provider links are pinned to the recorded
+  provider version (`kreuzwerker/docker/3.9.0`), so the syntax matches the
+  fixtures; bump them with the provider. The schema test allows only https
+  links to registry.terraform.io, developer.hashicorp.com, cloud.google.com and
+  docs.docker.com. `node scripts/check-doc-links.mjs` checks they all resolve;
+  it needs the network, so it isn't part of `npm test`.
+
+- **Folder per exercise (owner request).** Set up shows how to create
+  `~/tf-practice/<id>` and unzip the starter into it, for Linux/macOS (bash/zsh)
+  and Windows (PowerShell); the shell is guessed from the browser and can be
+  switched, kept in memory only. Home has an optional plugin-cache tip using
+  `TF_PLUGIN_CACHE_DIR` (verified with Terraform 1.12.2 on Linux). The
+  PowerShell commands are written from the PowerShell docs and have not been
+  run: no Windows or pwsh on the build host. Commands are built by
+  `src/lib/shell.ts`, which only accepts shell-safe ids and file names.
+- **Copy buttons work on plain HTTP.** `navigator.clipboard` exists only in
+  secure contexts (HTTPS or localhost), so on a plain-HTTP address such as a
+  tailnet IP the app falls back to a hidden textarea and
+  `document.execCommand('copy')`. `e2e/copy.spec.ts` checks the clipboard
+  contents; run it with `E2E_INSECURE_URL=http://<non-localhost>:<port>` to
+  cover the plain-HTTP path.
+
+- **Step titles are headings (owner feedback).** Each step and concept question
+  has an `<h3>` with the step number in the accent colour and a specific title
+  (e.g. "Run and paste: Plan output"), so the page is easy to follow and to
+  navigate by heading.
+- **Docker help (owner feedback).** Docker variants show a collapsible help box
+  for "docker ps says permission denied": the docker-group fix with commands,
+  a warning that the group is root-equivalent, and links to Docker's install
+  and non-root guides (Docker Desktop on Windows). Home's setup checklist links
+  the same guides.
+
+- **Hints on failed checks (owner feedback).** Every check has a hint shown
+  only when it fails: where to look or the usual mistake, never the solution.
+  Generic checks (valid JSON, token, version) share built-in hints in the
+  engine; every other check must carry its own, and the schema test fails
+  without one.
+- **Exercise list panel (owner feedback).** Exercise pages have a sticky left
+  panel (from 64rem) listing all exercises by objective with passed/current
+  marks; only the open exercise expands into its steps, with status and "you
+  are here". (A first version with separate "This exercise" and "Exam
+  practice" blocks was rejected.) Locked steps are shown but are not jump
+  targets, so the panel can't bypass the predict gate. On phones it is a
+  collapsed "All exercises" section above the exercise. The result box links
+  the next exercise.
+
+### Recording fixtures
+
+- Every exercise with real runs has a recorder, `scripts/record/<id>-<provider>.sh`
+  (E8.1: `scripts/record/E8.1.sh`), using the helpers in `scripts/record/lib.sh`.
+  Reference solutions live in `scripts/record/solutions/<id>-<provider>/`; a
+  recorder copies them into the fixture's `solution/` folder. Re-run a recorder
+  to regenerate an exercise's fixtures. Only `*.pass.*` and `*.fail-*.*` files
+  are checked by tests; `*.log` files are kept as evidence of the run.
+- GCP recorders need `GCP_PROJECT=<id>`; on exit they replace the project ID,
+  project number and gcloud account in every fixture (`my-practice-project`,
+  `123456789012`, `learner@example.com`). E8.1 needs `HCP_ORG=<org>` and
+  replaces the organization name. Lock-info `Who:` lines and the local
+  Terraform path in `TF_LOG` output are redacted too. Nothing is checked
+  against those values.
+- Each GCP recorder destroys what it created and lists any leftover buckets or
+  networks with the token.
+
+### GCP variants
+
+- **Resources: Cloud Storage buckets and objects, and VPC networks and
+  subnetworks only**, per the spec. Provider `hashicorp/google ~> 8.12`
+  (recorded with 8.12.0), docs pinned to 8.12.0. Every GCP starter has the same
+  `providers.tf`, `variables.tf` and `terraform.tfvars` (from
+  `starter/_gcp-common/`): `project_id` with a `REPLACE-ME` placeholder and a
+  validation rule that says to set it.
+- Where GCP behaves differently from Docker, the GCP variant teaches what GCP
+  really does rather than copying the Docker lesson:
+  - E3.2: a label change is an in-place update, not a replacement.
+  - E4.2: the check block reads an object with a scoped data source; a missing
+    object is a data-source error reported as a warning (`Error downloading
+    storage bucket object`), and deleting the object outside Terraform is the
+    drift step.
+  - E4.4: the `team` label is ignored with `ignore_changes`; changing
+    `location` forces the replacement, and create_before_destroy fails with
+    error 409 because bucket names are global.
+  - E6.2: importing a bucket is clean (1 to import, nothing else), so the
+    lesson is reviewing the generated file: replace the hard-coded project with
+    `var.project_id` and add a label (import plus in-place change in one apply).
+  - E7.2: the two mistakes are in different resources, so the first validate
+    reports both at once.
+- **E5.2** (GCP only) uses `terraform-google-modules/cloud-storage/google//modules/simple_bucket`
+  `~> 12.4` (recorded 12.4.1). Its last step sets `~> 11.0`: init downloads
+  the module straight away (modules aren't in the lock file), then fails
+  because module 11 needs google `< 8.0`. That is the real behaviour on 1.12.2.
+- **A bucket recreated seconds before a destroy can be invisible to the
+  refresh**, so Terraform drops it from state and leaves it behind (seen while
+  recording E4.4). Recorders wait 20 s before destroying after a replacement,
+  and the E4.4 and E7.1 cleanups tell the learner how to spot and delete a
+  leftover bucket.
+
+### E8.1
+
+- One config for both variants (spec), with `terraform_data` only. The
+  fixtures were recorded once and copied to `fixtures/E8.1/gcp`. The recorder
+  deletes the workspace through the API afterwards.
+
+## Verification engine
+
+- **Plan summary, import and forget (confirmed on 1.12.2,
+  `fixtures/engine/plan-import-forget.txt`)**: the summary is
+  `Plan: 1 to import, 1 to add, 0 to change, 1 to destroy.`. Terraform 1.12
+  does **not** print `N to forget`. It marks each forgotten object with
+  `# <address> will no longer be managed by Terraform, but will not be destroyed`.
+  The engine reads `N to forget` when present (newer versions) and otherwise
+  counts those markers.
+- When a paste contains both a plan line and an `Apply complete!` /
+  `Destroy complete!` line, the result line wins.
+- A **cancelled destroy still prints its plan** (`Plan: 0 to add, 0 to change,
+  2 to destroy.`) before the prompt. Destroy steps therefore check for the
+  `Destroy complete!` line, never the plan numbers.
+- In text format, `resourceExists`/`resourceAbsent`/`resourceCount` read
+  `terraform state list` lines; lines that aren't addresses are ignored.
+- Pasted JSON may have text around it, such as a copied shell prompt: if the
+  whole paste isn't JSON, the engine parses from the first `{` or `[` to the
+  last `}` or `]`. Cut-off JSON is still reported as unreadable.
+- `{{token}}` is filled in inside lists and maps in `outputEquals` values too.
+
+## UI
+
+- Styling is one plain CSS file (`src/styles.css`) with CSS custom properties
+  for light and dark mode, rather than CSS modules: the app is small and the
+  design relies on a few shared tokens.
+- HCL highlighting with Prism (`prismjs` + the `hcl` grammar); small and has no
+  WASM, unlike Shiki.
+- The `<meta>` CSP is added by a Vite plugin at build time only, because the dev
+  server needs inline scripts. nginx sends the same policy as a header.
+- An exercise attempt (and its token) is created only when the learner clicks
+  "Start exercise", so visiting a page doesn't mark it in progress.
+- Concept answers are kept in memory only (the storage schema stores the count).
+  After a reload, a passed exercise shows its score and lets you answer again.
+- Compare steps show the plan counts parsed from the paste while it is in
+  memory; after a reload (pastes are never stored) they show the recorded
+  expected result, which the passed checks have already confirmed.
+- Switching provider on an exercise starts a new attempt (new token), after a
+  confirmation if there was progress.
+- Status uses Terraform's plan symbols (+ passed, ~ in progress, - failed,
+  · not started), always next to text.
+- The Docker permission help is shown only for variants whose prerequisites
+  mention Docker, so it doesn't appear in E8.1, which runs remotely.
+
+## Tooling
+
+- TypeScript 6.0 (not 7.x: `typescript-eslint` supports `<6.1`) and ESLint 9
+  (`eslint-plugin-jsx-a11y` supports up to 9).
+- Skills are copied into `.claude/skills/` pinned to reviewed commits
+  (`.claude/skills/SOURCES.md`) rather than installed with `npx skills` or the
+  plugin marketplace. Only the three Superpowers skills the spec names are included.
+
+## Not done yet / known gaps
+
+- Firefox and WebKit can't run on this host until their system libraries are
+  installed (`sudo npx playwright install-deps`); only Chromium was tested so far.

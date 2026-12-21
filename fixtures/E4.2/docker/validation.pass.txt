@@ -1,0 +1,28 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform planned the following actions, but then encountered a problem:
+
+  # docker_image.nginx will be created
+  + resource "docker_image" "nginx" {
+      + id           = (known after apply)
+      + image_id     = (known after apply)
+      + keep_locally = true
+      + name         = "nginx:stable-alpine"
+      + repo_digest  = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Error: Invalid value for variable
+
+  on variables.tf line 1:
+   1: variable "external_port" {
+    ├────────────────
+    │ var.external_port is 80
+
+external_port must be between 8000 and 8999.
+
+This was checked by the validation rule at variables.tf:6,3-13.

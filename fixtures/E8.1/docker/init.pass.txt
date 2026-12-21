@@ -1,0 +1,11 @@
+Initializing HCP Terraform...
+Initializing provider plugins...
+- terraform.io/builtin/terraform is built in to Terraform
+
+HCP Terraform has been successfully initialized!
+
+You may now begin working with HCP Terraform. Try running "terraform plan" to
+see any changes that are required for your infrastructure.
+
+If you ever set or change modules or Terraform Settings, run "terraform init"
+again to reinitialize your working directory.

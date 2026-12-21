@@ -1,0 +1,60 @@
+google_storage_bucket.web: Refreshing state... [id=web-tfx-v2g6q]
+google_storage_bucket_object.index: Refreshing state... [id=web-tfx-v2g6q-index.html]
+data.google_storage_bucket_object_content.page: Reading...
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.google_storage_bucket_object_content.page will be read during apply
+  # (config will be reloaded to verify a check block)
+ <= data "google_storage_bucket_object_content" "page" {
+      + bucket                   = "web-tfx-v2g6q"
+      + cache_control            = (known after apply)
+      + content                  = (known after apply)
+      + content_base64           = (known after apply)
+      + content_base64sha512     = (known after apply)
+      + content_disposition      = (known after apply)
+      + content_encoding         = (known after apply)
+      + content_hexsha512        = (known after apply)
+      + content_language         = (known after apply)
+      + content_type             = (known after apply)
+      + contexts                 = (known after apply)
+      + crc32c                   = (known after apply)
+      + customer_encryption      = (known after apply)
+      + deletion_policy          = (known after apply)
+      + detect_md5hash           = (known after apply)
+      + event_based_hold         = (known after apply)
+      + force_empty_content_type = (known after apply)
+      + generation               = (known after apply)
+      + id                       = (known after apply)
+      + kms_key_name             = (known after apply)
+      + md5hash                  = (known after apply)
+      + md5hexhash               = (known after apply)
+      + media_link               = (known after apply)
+      + metadata                 = (known after apply)
+      + name                     = "health.html"
+      + output_name              = (known after apply)
+      + retention                = (known after apply)
+      + self_link                = (known after apply)
+      + source                   = (known after apply)
+      + source_md5hash           = (known after apply)
+      + storage_class            = (known after apply)
+      + temporary_hold           = (known after apply)
+    }
+
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+Warning: Error downloading storage bucket object: googleapi: got HTTP response code 404 with body: No such object: web-tfx-v2g6q/health.html
+
+  with data.google_storage_bucket_object_content.page,
+  on main.tf line 31, in check "site_ok":
+  31:   data "google_storage_bucket_object_content" "page" {
+
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

@@ -1,0 +1,7 @@
+docker_image.nginx: Refreshing state... [id=sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdcenginx:stable-alpine]
+docker_container.web: Refreshing state... [id=d84d102d545a8dc27f85700488e36098ab5ba06905776e5a2af23ab5e3b54f92]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.

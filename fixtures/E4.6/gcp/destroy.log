@@ -1,0 +1,42 @@
+data.google_compute_network.shared: Reading...
+data.google_compute_network.shared: Read complete after 1s [id=projects/my-practice-project/global/networks/shared-tfx-d4g8k]
+google_compute_subnetwork.web: Refreshing state... [id=projects/my-practice-project/regions/us-central1/subnetworks/web-tfx-d4g8k]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # google_compute_subnetwork.web will be destroyed
+  - resource "google_compute_subnetwork" "web" {
+      - allow_subnet_cidr_routes_overlap = false -> null
+      - creation_timestamp               = "2026-12-21T07:31:47.678-08:00" -> null
+      - deletion_policy                  = "DELETE" -> null
+      - gateway_address                  = "10.0.2.1" -> null
+      - id                               = "projects/my-practice-project/regions/us-central1/subnetworks/web-tfx-d4g8k" -> null
+      - ip_cidr_range                    = "10.0.2.0/24" -> null
+      - name                             = "web-tfx-d4g8k" -> null
+      - network                          = "https://www.googleapis.com/compute/v1/projects/my-practice-project/global/networks/shared-tfx-d4g8k" -> null
+      - private_ip_google_access         = false -> null
+      - private_ipv6_google_access       = "DISABLE_GOOGLE_ACCESS" -> null
+      - project                          = "my-practice-project" -> null
+      - purpose                          = "PRIVATE" -> null
+      - region                           = "us-central1" -> null
+      - self_link                        = "https://www.googleapis.com/compute/v1/projects/my-practice-project/regions/us-central1/subnetworks/web-tfx-d4g8k" -> null
+      - stack_type                       = "IPV4_ONLY" -> null
+      - subnetwork_id                    = 7670641285363202188 -> null
+        # (11 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 0 to change, 1 to destroy.
+
+Changes to Outputs:
+  - network_name = "shared-tfx-d4g8k" -> null
+  - subnet_label = "web-tfx-d4g8k@US-CENTRAL1" -> null
+  - subnet_range = "10.0.2.0/24" -> null
+google_compute_subnetwork.web: Destroying... [id=projects/my-practice-project/regions/us-central1/subnetworks/web-tfx-d4g8k]
+google_compute_subnetwork.web: Still destroying... [id=projects/my-practice-project/regions/us-central1/subnetworks/web-tfx-d4g8k, 00m10s elapsed]
+google_compute_subnetwork.web: Destruction complete after 13s
+
+Destroy complete! Resources: 1 destroyed.

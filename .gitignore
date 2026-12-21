@@ -1,0 +1,11 @@
+node_modules/
+dist/
+tools/
+playwright-report/
+test-results/
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+.env*
+e2e/.generated

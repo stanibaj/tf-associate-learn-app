@@ -1,0 +1,54 @@
+google_storage_bucket.imported: Preparing import... [id=imported-tfx-i7g5c]
+google_storage_bucket.imported: Refreshing state... [id=imported-tfx-i7g5c]
+
+Terraform will perform the following actions:
+
+  # google_storage_bucket.imported will be imported
+  # (config will be generated)
+    resource "google_storage_bucket" "imported" {
+        default_event_based_hold    = false
+        deletion_policy             = "DELETE"
+        effective_labels            = {}
+        enable_object_retention     = false
+        force_destroy               = false
+        id                          = "imported-tfx-i7g5c"
+        labels                      = {}
+        location                    = "US-CENTRAL1"
+        name                        = "imported-tfx-i7g5c"
+        project                     = "my-practice-project"
+        project_number              = 123456789012
+        public_access_prevention    = "inherited"
+        requester_pays              = false
+        self_link                   = "https://www.googleapis.com/storage/v1/b/imported-tfx-i7g5c"
+        storage_class               = "STANDARD"
+        terraform_labels            = {}
+        time_created                = "2026-12-21T15:46:25.304Z"
+        uniform_bucket_level_access = true
+        updated                     = "2026-12-21T15:46:25.304Z"
+        url                         = "gs://imported-tfx-i7g5c"
+
+        hierarchical_namespace {
+            enabled = false
+        }
+
+        soft_delete_policy {
+            effective_time             = "2026-12-21T15:46:25.304Z"
+            retention_duration_seconds = 604800
+        }
+    }
+
+Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.
+
+Warning: Config generation is experimental
+
+Generating configuration during import is currently experimental, and the
+generated configuration format may change in future versions.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Terraform has generated configuration and written it to generated.tf. Please
+review the configuration and edit it as necessary before adding it to version
+control.
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

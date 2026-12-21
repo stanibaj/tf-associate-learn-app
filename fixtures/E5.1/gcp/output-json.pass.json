@@ -1,0 +1,16 @@
+{
+  "urls": {
+    "sensitive": false,
+    "type": [
+      "tuple",
+      [
+        "string",
+        "string"
+      ]
+    ],
+    "value": [
+      "https://storage.googleapis.com/blue-tfx-m8g3t/index.html",
+      "https://storage.googleapis.com/green-tfx-m8g3t/index.html"
+    ]
+  }
+}

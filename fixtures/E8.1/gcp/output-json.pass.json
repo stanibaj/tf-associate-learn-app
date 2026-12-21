@@ -1,0 +1,7 @@
+{
+  "greeting": {
+    "sensitive": false,
+    "type": "string",
+    "value": "hello from tfx-h8c4n"
+  }
+}

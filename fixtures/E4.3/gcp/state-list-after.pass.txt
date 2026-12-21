@@ -1,0 +1,4 @@
+google_storage_bucket.by_count[0]
+google_storage_bucket.by_count[1]
+google_storage_bucket.by_key["a"]
+google_storage_bucket.by_key["c"]
