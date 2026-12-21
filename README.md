@@ -36,4 +36,24 @@ against the production build).
 
 Deployed to the homelab as `tf-associate` (https://tf-associate.stab.cloud):
 CI builds the image and pushes it to Harbor; `homelab-iac` deploys a pinned
-digest. Details are added with the Dockerfile and CI workflow.
+digest.
+
+- `Dockerfile`: Node builds the static files; unprivileged nginx (UID 101)
+  serves them on port 8080. Health check: `GET /healthz`. It runs with a
+  read-only root filesystem and a tmpfs on `/tmp`.
+- `docker/nginx.conf` and `docker/security-headers.conf`: caching and the
+  security headers. The CSP header must match `CSP` in `vite.config.ts`
+  (checked by `tests/docker.test.ts`).
+- `.github/workflows/image.yml`: builds on every push and PR; on `main` pushes
+  `harbor.beefalo-fort.ts.net/apps/tf-associate:<sha>` and prints the digest
+  to pin in `homelab-iac` `apps/tf-associate/app.yml`.
+- `.github/workflows/secrets-scan.yml` (gitleaks, findings in DefectDojo),
+  `ci.yml` (lint and unit tests) and `.github/dependabot.yml`.
+
+Try the production image locally:
+
+```sh
+docker build --target production -t tf-associate:local .
+docker run --rm --read-only --tmpfs /tmp --cap-drop ALL -p 127.0.0.1:8080:8080 tf-associate:local
+E2E_BASE_URL=http://127.0.0.1:8080 npm run test:e2e
+```

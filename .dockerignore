@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.env*
+node_modules
+dist
+tools
+playwright-report
+test-results
+e2e/.generated
+**/.terraform
+**/*.tfstate
+**/*.tfstate.*
+Dockerfile
+.dockerignore

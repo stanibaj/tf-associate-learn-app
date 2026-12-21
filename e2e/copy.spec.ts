@@ -4,9 +4,10 @@ import { expect, test } from '@playwright/test';
  * Copy buttons must work on plain HTTP too (e.g. a tailnet address), where
  * browsers don't offer navigator.clipboard. Set E2E_INSECURE_URL to such an
  * origin to cover that case; the default run covers the secure-context path.
- * The clipboard is read back from a secure 127.0.0.1 page in the same browser.
+ * The clipboard is read back from a secure 127.0.0.1 page in the same browser
+ * (E2E_BASE_URL when set, e.g. a local container).
  */
-const SECURE = `http://127.0.0.1:${process.env.E2E_SECURE_PORT ?? '4174'}`;
+const SECURE = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${process.env.E2E_SECURE_PORT ?? '4174'}`;
 const TARGET = process.env.E2E_INSECURE_URL ?? SECURE;
 
 test(`copy buttons put the exact text on the clipboard (${TARGET})`, async ({ context }) => {

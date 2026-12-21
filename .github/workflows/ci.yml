@@ -1,0 +1,32 @@
+---
+# Lint, typecheck and unit/content/schema tests on every push and PR. The
+# browser tests (npm run test:e2e) need the fixtures' recorded runs only, but
+# take ~6 minutes; they run locally before each change (CLAUDE.md).
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
