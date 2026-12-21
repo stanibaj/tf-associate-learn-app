@@ -84,4 +84,7 @@ jobs:
         if: env.PUSH == 'true'
         run: |
           echo "Image: ${IMAGE}@${{ steps.build.outputs.digest }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Also as an annotation: unlike the step summary and the logs, the
+          # API serves annotations of a public repo without signing in.
+          echo "::notice title=Image digest::${IMAGE}@${{ steps.build.outputs.digest }} (commit ${GITHUB_SHA})"
           echo "Pin it in homelab-iac apps/tf-associate/app.yml (# tf-associate-learn-app@${GITHUB_SHA})." >> "$GITHUB_STEP_SUMMARY"
