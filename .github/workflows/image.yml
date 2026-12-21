@@ -41,7 +41,7 @@ jobs:
       PUSH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The docker driver builds and pushes through the runner's Docker
       # daemon, which resolves MagicDNS names. The default docker-container
