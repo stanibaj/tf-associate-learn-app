@@ -13,8 +13,12 @@ RUN npm run build
 
 # Stage 2: serve them. The image's nginx runs as UID 101 and keeps its pid and
 # temp files in /tmp, so the container can run with a read-only root
-# filesystem and a tmpfs on /tmp.
-FROM nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6 AS production
+# filesystem and a tmpfs on /tmp. alpine-slim leaves out curl, libxml2 and
+# other libraries this nginx doesn't need; apk upgrade picks up Alpine fixes
+# released after the base image was built (Harbor's Trivy scan flags them).
+FROM nginxinc/nginx-unprivileged:1.31-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7 AS production
+USER root
+RUN apk upgrade --no-cache
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
