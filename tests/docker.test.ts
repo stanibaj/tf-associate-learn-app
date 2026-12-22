@@ -12,8 +12,10 @@ describe('docker/security-headers.conf', () => {
     expect(m?.[1]).toBe(`${CSP}; frame-ancestors 'none'`);
   });
 
-  it('keeps connect-src none, so pasted output can never be sent anywhere', () => {
-    expect(headers).toContain("connect-src 'none'");
+  it('runs only our own scripts and connects only to our Umami (analytics)', () => {
+    const directives = CSP.split('; ');
+    expect(directives).toContain("script-src 'self'");
+    expect(directives).toContain('connect-src https://stats.stab.cloud');
   });
 
   it('is included in every location of docker/nginx.conf', () => {
