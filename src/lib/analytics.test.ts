@@ -51,12 +51,12 @@ describe('startAnalytics', () => {
     expect(window.umamiConfig).toBeUndefined();
   });
 
-  it('loads our own copy once, with the filter and without error tracking', () => {
+  it('loads the tracker from our Umami once, with the filter and without error tracking', () => {
     startAnalytics(PROD);
     startAnalytics(PROD);
     const scripts = document.head.querySelectorAll('script');
     expect(scripts).toHaveLength(1);
-    expect(scripts[0]?.getAttribute('src')).toBe('/umami.js');
+    expect(scripts[0]?.getAttribute('src')).toBe('https://stats.stab.cloud/script.js');
     expect(window.umamiConfig).toMatchObject({ beforeSend: filterPayload, errors: false, domains: PROD });
   });
 });

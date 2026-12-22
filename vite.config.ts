@@ -4,13 +4,14 @@ import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 
 /**
- * The page only loads its own files and connects only to our Umami, for
- * analytics (src/lib/analytics.ts). The same policy is sent as a header by nginx (docker/nginx.conf); the meta tag covers
+ * The page only loads its own files and our Umami's tracker, and connects
+ * only to that Umami (src/lib/analytics.ts). The same policy is sent as a
+ * header by nginx (docker/nginx.conf); the meta tag covers
  * any host that can't set headers. Build only: the dev server needs inline scripts.
  */
 export const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://stats.stab.cloud",
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self'",

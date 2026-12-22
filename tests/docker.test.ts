@@ -12,9 +12,9 @@ describe('docker/security-headers.conf', () => {
     expect(m?.[1]).toBe(`${CSP}; frame-ancestors 'none'`);
   });
 
-  it('runs only our own scripts and connects only to our Umami (analytics)', () => {
+  it('allows scripts and connections only from the app itself and our Umami', () => {
     const directives = CSP.split('; ');
-    expect(directives).toContain("script-src 'self'");
+    expect(directives).toContain("script-src 'self' https://stats.stab.cloud");
     expect(directives).toContain('connect-src https://stats.stab.cloud');
   });
 
