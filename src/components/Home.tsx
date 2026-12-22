@@ -132,7 +132,7 @@ export function Home() {
 
           <section className="panel" aria-labelledby="data-h">
             <h2 id="data-h">Your progress data</h2>
-            <p className="hint">Progress is saved in this browser only. Move it to another browser with export and import. Page visits are counted without cookies; what you paste is never sent.</p>
+            <p className="hint">Progress is saved in this browser only. Move it to another browser with export and import. Page visits and load times are measured without cookies; what you paste is never sent.</p>
             <div className="row">
               <button type="button" onClick={() => downloadBlob('tf-associate-progress.json', new Blob([exportProgress(progress)], { type: 'application/json' }))}>
                 Export progress

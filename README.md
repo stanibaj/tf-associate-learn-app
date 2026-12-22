@@ -3,8 +3,8 @@
 Hands-on exercises for the HashiCorp Terraform Associate (004) exam. You run
 real Terraform on your own machine (Docker or GCP), paste the output back, and
 the page checks it, entirely in your browser. No backend, no accounts; pasted
-output is never stored or sent anywhere. Page views are counted in a
-self-hosted Umami, without cookies (`src/lib/analytics.ts`).
+output is never stored or sent anywhere. Page visits and load times
+are measured with a self-hosted Umami, without cookies (`src/lib/analytics.ts`).
 
 ## Run locally
 

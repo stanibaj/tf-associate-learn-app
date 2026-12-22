@@ -181,11 +181,16 @@ Newest at the bottom of each section.
   WASM, unlike Shiki.
 - The `<meta>` CSP is added by a Vite plugin at build time only, because the dev
   server needs inline scripts. nginx sends the same policy as a header.
-- Page views are counted with our own request to Umami (2026-12-22; the spec
-  first said no analytics). Umami's script was not used: it would run next to
-  pasted state, and it ignores hash-only navigation. The trade-off: the CSP
-  used to block every connection, now it allows one host, so "pastes are never
-  sent" rests on the code there, checked by `src/lib/analytics.test.ts` and
+- Analytics use Umami's full tracker (2026-12-22; the spec first said no
+  analytics). `public/umami.js` is an unmodified copy of `script.js` from the
+  Umami image, not a link to `stats.stab.cloud`, so `script-src` stays `'self'`
+  and a change on that server can't put code next to pasted state. After an
+  Umami upgrade, copy the new file and rerun `e2e/analytics.spec.ts`.
+- Umami ignores hash-only navigation, so the app reports page changes itself.
+  Umami's error tracking is off: error messages can quote the text being parsed.
+- The trade-off: the CSP used to block every connection, now it allows one
+  host, so "pastes are never sent" rests on `filterPayload` and on never
+  passing learner input to Umami, checked by `src/lib/analytics.test.ts` and
   `e2e/analytics.spec.ts`.
 - An exercise attempt (and its token) is created only when the learner clicks
   "Start exercise", so visiting a page doesn't mark it in progress.
