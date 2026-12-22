@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectOs, folderCommands, pluginCacheCommand } from './shell';
+import { detectOs, folderCommands, pluginCacheCommand, starterCommand } from './shell';
 
 describe('folderCommands', () => {
   it('makes and enters ~/tf-practice/<id> on Linux and macOS', () => {
@@ -15,6 +15,24 @@ describe('folderCommands', () => {
   it('refuses ids that are not safe in a shell command', () => {
     expect(() => folderCommands('unix', 'E3.1; rm -rf ~', 'x.zip')).toThrow();
     expect(() => folderCommands('unix', 'E3.1', 'x $(id).zip')).toThrow();
+  });
+});
+
+describe('starterCommand', () => {
+  const at = { origin: 'https://tf.example.com', exerciseId: 'E3.1', provider: 'docker', token: 'tfx-k7q2x' };
+  it('makes the folder, downloads and unpacks in one line on Linux and macOS', () => {
+    expect(starterCommand('unix', at)).toBe('mkdir -p ~/tf-practice/E3.1 && cd ~/tf-practice/E3.1 && curl -fsSL https://tf.example.com/starter/tfx-k7q2x/E3.1-docker.tar | tar -xf -');
+  });
+  it('does the same in PowerShell, through a file because PowerShell 5.1 corrupts binary pipes', () => {
+    expect(starterCommand('windows', at)).toBe(
+      '$d = "$HOME\\tf-practice\\E3.1"; New-Item -ItemType Directory -Force $d | Out-Null; Set-Location $d; curl.exe -fsSLo starter.tar https://tf.example.com/starter/tfx-k7q2x/E3.1-docker.tar; if ($?) { tar.exe -xf starter.tar; Remove-Item starter.tar }',
+    );
+  });
+  it('accepts a port and refuses anything unsafe in a shell command', () => {
+    expect(starterCommand('unix', { ...at, origin: 'http://127.0.0.1:8080' })).toContain('http://127.0.0.1:8080/starter/');
+    expect(() => starterCommand('unix', { ...at, origin: 'https://x.com/$(id)' })).toThrow();
+    expect(() => starterCommand('unix', { ...at, token: 'a;b' })).toThrow();
+    expect(() => starterCommand('unix', { ...at, provider: '$(id)' })).toThrow();
   });
 });
 

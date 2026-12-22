@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { emptyProgress, importProgress, loadProgress, PROGRESS_KEY, resetProgress, saveProgress, type SavedProgress } from './progress';
+import { applyImport, defaultSelection, emptyProgress, importProgress, loadProgress, previewImport, PROGRESS_KEY, resetProgress, saveProgress, type SavedProgress } from './progress';
 
 const sample: SavedProgress = {
   version: 1,
@@ -55,5 +55,38 @@ describe('importProgress', () => {
     const withJunk = { ...sample, exercises: { ...sample.exercises, 'E9.9': { provider: 'docker', token: 'bad' } } };
     const r = importProgress(JSON.stringify(withJunk));
     expect(r.ok && Object.keys(r.progress.exercises)).toEqual(['E3.1']);
+  });
+});
+
+describe('merging an import', () => {
+  const entry = (status: 'passed' | 'in-progress', steps: number, token: string): SavedProgress['exercises'][string] => ({
+    provider: 'docker', token, status, stepsPassed: Array.from({ length: steps }, (_, i) => `s${i}`), predictions: {}, conceptCorrect: 0,
+  });
+  const here: SavedProgress = {
+    version: 1, defaultProvider: 'docker',
+    exercises: { 'E2.1': entry('in-progress', 1, 'tfx-aaaa1'), 'E3.1': entry('passed', 3, 'tfx-aaaa2'), 'E4.1': entry('in-progress', 2, 'tfx-aaaa3'), 'E4.2': entry('in-progress', 1, 'tfx-aaaa4') },
+  };
+  const file: SavedProgress = {
+    version: 1, defaultProvider: 'gcp',
+    exercises: { 'E1.1': entry('passed', 0, 'tfx-bbbb0'), 'E2.1': entry('passed', 5, 'tfx-bbbb1'), 'E3.1': entry('in-progress', 9, 'tfx-bbbb2'), 'E4.1': entry('in-progress', 2, 'tfx-bbbb3'), 'E4.2': entry('in-progress', 2, 'tfx-bbbb4') },
+  };
+
+  const run = (mode: 'merge' | 'replace', selected = defaultSelection(previewImport(here, file), mode)) => {
+    const p = applyImport(here, file, mode, selected);
+    return { provider: p.defaultProvider, tokens: Object.fromEntries(Object.entries(p.exercises).map(([k, v]) => [k, v.token])) };
+  };
+
+  it('merging adds what is missing or further along and never undoes a passed exercise', () => {
+    expect(run('merge')).toEqual({ provider: 'docker', tokens: { 'E1.1': 'tfx-bbbb0', 'E2.1': 'tfx-bbbb1', 'E3.1': 'tfx-aaaa2', 'E4.1': 'tfx-aaaa3', 'E4.2': 'tfx-bbbb4' } });
+  });
+  it('replacing takes the whole file and drops what it does not have', () => {
+    expect(applyImport(here, file, 'replace', defaultSelection(previewImport(here, file), 'replace'))).toEqual(file);
+    const p = applyImport(here, { ...file, exercises: {} }, 'replace', []);
+    expect(p.exercises).toEqual({});
+  });
+  it('takes only the selected exercises and leaves the others as they are here', () => {
+    expect(run('merge', ['E1.1']).tokens).toEqual({ 'E1.1': 'tfx-bbbb0', 'E2.1': 'tfx-aaaa1', 'E3.1': 'tfx-aaaa2', 'E4.1': 'tfx-aaaa3', 'E4.2': 'tfx-aaaa4' });
+    expect(run('replace', ['E1.1', 'E2.1']).tokens['E3.1']).toBe('tfx-aaaa2');
+    expect(run('merge', []).tokens).not.toHaveProperty('E1.1');
   });
 });

@@ -1,4 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -6,7 +8,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 /**
  * Walks every exercise and provider variant in the catalogue the way a learner
  * would, using the real recorded fixtures:
- * - starts it, downloads the starter zip and compares it with the starter files
+ * - starts it, runs the one-line starter command in a real shell, downloads the
+ *   starter zip, and compares both with the starter files
  * - answers the first prediction wrongly (it must be recorded, not fail the
  *   exercise) and the rest correctly
  * - for every paste step: copies the command, pastes each recorded failing
@@ -109,6 +112,22 @@ for (const ex of CATALOGUE) {
 
         // The starter zip holds exactly the starter files, with the token filled in.
         if (variant?.starterFiles?.length) {
+          // So does the folder the one-line command makes, run with a throwaway HOME.
+          // (Playwright's Desktop Chrome says it is on Windows, so pick bash.)
+          await page.locator('.folder-setup').getByText('Linux / macOS').click();
+          const command = await page.locator('.folder-setup code').first().innerText();
+          const home = mkdtempSync(join(tmpdir(), 'tf-associate-e2e-'));
+          try {
+            execFileSync('bash', ['-o', 'pipefail', '-c', command], { env: { ...process.env, HOME: home } });
+            const dir = join(home, 'tf-practice', ex.id);
+            const unpacked = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
+            expect(unpacked).toHaveLength(variant.starterFiles.length);
+            for (const f of variant.starterFiles) expect(readFileSync(join(dir, f.path), 'utf8'), f.path).toBe(withToken(f.content, token));
+          } finally {
+            rmSync(home, { recursive: true, force: true });
+          }
+
+          await page.getByText('Use a zip file instead').click();
           const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download starter as zip' }).click()]);
           expect(download.suggestedFilename()).toContain(token);
           const zip = unzipSync(new Uint8Array(readFileSync(await download.path())));

@@ -24,6 +24,33 @@ export function folderCommands(os: Os, exerciseId: string, zipName: string): { m
   return { makeFolder: `mkdir -p ${dir} && cd ${dir}`, unzip: `unzip -o ~/Downloads/${zipName} -d .` };
 }
 
+export interface StarterRef {
+  /** Where the app is served from, e.g. https://tf-associate.stab.cloud. */
+  origin: string;
+  exerciseId: string;
+  provider: string;
+  token: string;
+}
+
+/** Served by nginx (docker/nginx.conf), and by scripts/starter-archives.ts in dev and preview. */
+export function starterUrl({ origin, exerciseId, provider, token }: StarterRef): string {
+  if (!/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(origin)) throw new Error(`Unsafe origin for a shell command: ${origin}`);
+  [exerciseId, provider, token].forEach(assertSafe);
+  return `${origin}/starter/${token}/${exerciseId}-${provider}.tar`;
+}
+
+/** One line: make the exercise folder, move into it, download the starter files and unpack them. */
+export function starterCommand(os: Os, ref: StarterRef): string {
+  const url = starterUrl(ref);
+  if (os === 'windows') {
+    // PowerShell 5.1 has no && and corrupts binary data in pipes, so this goes through a file.
+    // The .exe matters: there, plain `curl` is an alias for Invoke-WebRequest.
+    return `$d = "$HOME\\tf-practice\\${ref.exerciseId}"; New-Item -ItemType Directory -Force $d | Out-Null; Set-Location $d; curl.exe -fsSLo starter.tar ${url}; if ($?) { tar.exe -xf starter.tar; Remove-Item starter.tar }`;
+  }
+  const dir = `~/tf-practice/${ref.exerciseId}`;
+  return `mkdir -p ${dir} && cd ${dir} && curl -fsSL ${url} | tar -xf -`;
+}
+
 /** One-time: share downloaded providers between exercise folders (verified with Terraform 1.12.2). */
 export function pluginCacheCommand(os: Os): string {
   if (os === 'windows') {

@@ -3,11 +3,12 @@ import { EXERCISES, OBJECTIVES, type Objective, type Provider } from '../content
 import { downloadBlob } from '../lib/download';
 import { href } from '../lib/router';
 import { PROVIDER_LABEL, exerciseStatus } from '../lib/status';
-import { emptyProgress, exportProgress, importProgress, resetProgress } from '../storage/progress';
+import { applyImport, emptyProgress, exportProgress, importProgress, resetProgress, type ImportMode, type SavedProgress } from '../storage/progress';
 import { DOCS } from '../content/docs';
 import { pluginCacheCommand } from '../lib/shell';
 import { DocLinks } from './DocLinks';
 import { CommandLine } from './CommandLine';
+import { ImportDialog } from './ImportDialog';
 import { OsSwitch, useOs } from './OsContext';
 import { useProgress } from './ProgressContext';
 
@@ -23,6 +24,7 @@ export function Home() {
   const { progress, update, replace } = useProgress();
   const { os } = useOs();
   const [message, setMessage] = useState('');
+  const [incoming, setIncoming] = useState<SavedProgress | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   // Setup ticks are a convenience for this visit only; they are not progress.
   const [ticked, setTicked] = useState<string[]>([]);
@@ -42,8 +44,15 @@ export function Home() {
     if (!file) return;
     const r = importProgress(await file.text());
     if (!r.ok) return setMessage(`Import failed: ${r.reason}`);
-    replace(r.progress);
-    setMessage(`Imported progress for ${Object.keys(r.progress.exercises).length} exercises.`);
+    setMessage('');
+    setIncoming(r.progress);
+  };
+
+  const onConfirmImport = (mode: ImportMode, selected: string[]) => {
+    if (!incoming) return;
+    update((p) => applyImport(p, incoming, mode, selected));
+    setIncoming(null);
+    setMessage(`Import done: ${selected.length} ${selected.length === 1 ? 'exercise' : 'exercises'} taken from the file.`);
   };
 
   const onReset = () => {
@@ -132,7 +141,7 @@ export function Home() {
 
           <section className="panel" aria-labelledby="data-h">
             <h2 id="data-h">Your progress data</h2>
-            <p className="hint">Progress is saved in this browser only. Move it to another browser with export and import. Page visits and load times are measured without cookies; what you paste is never sent.</p>
+            <p className="hint">Progress is saved in this browser only. Move it to another browser with export and import. Import shows what will change and lets you keep what you have. Page visits and load times are measured without cookies; what you paste is never sent.</p>
             <div className="row">
               <button type="button" onClick={() => downloadBlob('tf-associate-progress.json', new Blob([exportProgress(progress)], { type: 'application/json' }))}>
                 Export progress
@@ -148,6 +157,7 @@ export function Home() {
             <p role="status" className="hint">
               {message}
             </p>
+            {incoming && <ImportDialog current={progress} incoming={incoming} onImport={onConfirmImport} onCancel={() => setIncoming(null)} />}
           </section>
         </div>
       </div>

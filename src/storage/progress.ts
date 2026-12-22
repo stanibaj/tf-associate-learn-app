@@ -59,15 +59,20 @@ function parse(text: string): Parsed {
   return { ok: true, progress: { version: 1, defaultProvider: data.defaultProvider, exercises } };
 }
 
-export function loadProgress(): SavedProgress {
+/** What is stored right now, or null when there is nothing usable. */
+export function readStored(): SavedProgress | null {
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
-    if (!raw) return emptyProgress();
+    if (!raw) return null;
     const r = parse(raw);
-    return r.ok ? r.progress : emptyProgress();
+    return r.ok ? r.progress : null;
   } catch {
-    return emptyProgress();
+    return null;
   }
+}
+
+export function loadProgress(): SavedProgress {
+  return readStored() ?? emptyProgress();
 }
 
 /** Returns false when storage is unavailable; the app keeps working in memory. */
@@ -94,4 +99,48 @@ export function exportProgress(progress: SavedProgress): string {
 
 export function importProgress(text: string): Parsed {
   return parse(text);
+}
+
+/** How far an exercise is: a passed one always beats an unfinished one. */
+function rank(e: ExerciseProgress | undefined): number {
+  if (!e) return -1;
+  return e.status === 'passed' ? Infinity : e.stepsPassed.length;
+}
+
+export type ImportMode = 'merge' | 'replace';
+
+export interface ImportRow {
+  id: string;
+  here: ExerciseProgress | undefined;
+  file: ExerciseProgress | undefined;
+}
+
+/** Every exercise started here or in the file. */
+export function previewImport(current: SavedProgress, incoming: SavedProgress): ImportRow[] {
+  const ids = new Set([...Object.keys(current.exercises), ...Object.keys(incoming.exercises)]);
+  return [...ids]
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+    .map((id) => ({ id, here: current.exercises[id], file: incoming.exercises[id] }));
+}
+
+/**
+ * Which exercises each mode takes from the file until the learner changes it.
+ * Merging takes only those further along there, so it never loses anything.
+ */
+export function defaultSelection(rows: ImportRow[], mode: ImportMode): string[] {
+  return rows.filter((r) => r.file && (mode === 'replace' || rank(r.file) > rank(r.here))).map((r) => r.id);
+}
+
+/**
+ * Selected exercises come from the file; the others stay as they are here,
+ * except that replacing removes the ones the file doesn't have. An attempt is
+ * taken whole, never mixed, because its steps belong to its token.
+ */
+export function applyImport(current: SavedProgress, incoming: SavedProgress, mode: ImportMode, selected: string[]): SavedProgress {
+  const exercises: SavedProgress['exercises'] = {};
+  for (const { id, here, file } of previewImport(current, incoming)) {
+    const entry = file && selected.includes(id) ? file : mode === 'replace' && !file ? undefined : here;
+    if (entry) exercises[id] = entry;
+  }
+  return { version: 1, defaultProvider: mode === 'replace' ? incoming.defaultProvider : current.defaultProvider, exercises };
 }

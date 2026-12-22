@@ -142,8 +142,81 @@ test('Home: export, import (good and bad files) and reset progress', async ({ pa
   await expect(page.getByText(/Import failed/)).toBeVisible();
 
   await input.setInputFiles({ name: 'progress.json', mimeType: 'application/json', buffer: Buffer.from(exported) });
-  await expect(page.getByText(/Imported progress for 1 exercises/)).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+  await expect(page.getByText(/Import done/)).toBeVisible();
   expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toContain(TOKEN);
+});
+
+test('Import shows an overview and never drops passed exercises unless the learner chooses to replace', async ({ page }) => {
+  const entry = (status: string, token: string) => ({ provider: 'docker', token, status, stepsPassed: [], predictions: {}, conceptCorrect: 0 });
+  const save = (exercises: object) => JSON.stringify({ version: 1, defaultProvider: 'docker', exercises });
+  const statuses = async () => {
+    const p = JSON.parse((await page.evaluate((k) => localStorage.getItem(k), KEY)) ?? '{}') as { exercises: Record<string, { status: string }> };
+    return Object.fromEntries(Object.entries(p.exercises).map(([k, v]) => [k, v.status]));
+  };
+  await page.goto('/#/');
+  await page.evaluate(([k, v]) => localStorage.setItem(k as string, v as string), [KEY, save({ 'E3.1': entry('passed', 'tfx-aaaa1') })]);
+  await page.reload();
+  const dialog = page.getByRole('dialog', { name: 'Import progress' });
+  const pick = async () => {
+    await page.getByLabel('Progress file to import').setInputFiles({
+      name: 'p.json', mimeType: 'application/json',
+      buffer: Buffer.from(save({ 'E1.1': entry('passed', 'tfx-bbbb1'), 'E2.1': entry('passed', 'tfx-bbbb2'), 'E3.1': entry('in-progress', 'tfx-bbbb3') })),
+    });
+    await expect(dialog).toBeVisible();
+  };
+
+  // Cancel, by button or Escape, changes nothing.
+  await pick();
+  await expect(dialog.getByRole('row')).toHaveCount(4);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  await pick();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(await statuses()).toEqual({ 'E3.1': 'passed' });
+
+  // Keeping is the default.
+  await pick();
+  await expect(dialog.getByText(/3 of \d+ exercises passed/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Import' }).click();
+  expect(await statuses()).toEqual({ 'E1.1': 'passed', 'E2.1': 'passed', 'E3.1': 'passed' });
+
+  // Unticking an exercise leaves it alone; taking an unfinished one over a passed one warns.
+  await pick();
+  await expect(dialog.getByRole('button', { name: 'Import 0 exercises' })).toBeDisabled();
+  await dialog.getByRole('checkbox', { name: 'E3.1' }).check();
+  await expect(dialog.locator('.import-warning')).toContainText('E3.1');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  // Replacing names what is lost first.
+  await pick();
+  await dialog.getByRole('radio', { name: /Replace everything/ }).check();
+  await expect(dialog.locator('.import-warning')).toContainText('You will lose 1 passed exercise: E3.1');
+  await dialog.getByRole('button', { name: 'Replace my progress' }).click();
+  expect(await statuses()).toEqual({ 'E1.1': 'passed', 'E2.1': 'passed', 'E3.1': 'in-progress' });
+
+  // An empty browser: no keep/replace question, but exercises can still be picked.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await pick();
+  await expect(dialog.getByText(/no progress yet/)).toBeVisible();
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
+  await dialog.getByRole('checkbox', { name: 'E3.1' }).uncheck();
+  await dialog.getByRole('button', { name: 'Import 2 exercises' }).click();
+  expect(await statuses()).toEqual({ 'E1.1': 'passed', 'E2.1': 'passed' });
+});
+
+test('two tabs do not erase each other’s progress', async ({ context }) => {
+  const a = await context.newPage();
+  const b = await context.newPage();
+  await a.goto('/#/exercise/E3.1');
+  await b.goto('/#/exercise/E2.1');
+  await a.getByRole('button', { name: 'Start exercise' }).click();
+  await b.getByRole('button', { name: 'Start exercise' }).click();
+  await expect(b.locator('.token-value')).toBeVisible();
+  const ids = await b.evaluate((k) => Object.keys((JSON.parse(localStorage.getItem(k) ?? '{}') as { exercises: object }).exercises).sort(), KEY);
+  expect(ids).toEqual(['E2.1', 'E3.1']);
 });
 
 test('the Docker permission help appears for Docker exercises only, not for E8.1, which runs remotely', async ({ page }) => {

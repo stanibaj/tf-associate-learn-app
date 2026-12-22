@@ -32,9 +32,9 @@ test(`copy buttons put the exact text on the clipboard (${TARGET})`, async ({ co
 
   // The token.
   await page.getByRole('button', { name: 'Copy token' }).click();
-  expect(await clipboard()).toBe(token);
+  await expect.poll(clipboard).toBe(token);
 
   // A command.
-  await page.getByRole('button', { name: /^Copy command: mkdir -p|^Copy command: New-Item/ }).first().click();
-  expect(await clipboard()).toMatch(/tf-practice.E3\.1/);
+  await page.getByRole('button', { name: 'Copy starter download command' }).click();
+  await expect.poll(clipboard).toContain(`${TARGET}/starter/${token}/E3.1-docker.tar`);
 });

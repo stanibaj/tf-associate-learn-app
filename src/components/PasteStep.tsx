@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { Step } from '../content';
 import { applyToken, describeCheck, hintFor, type CheckResult } from '../engine';
 import { InlineMarkdown } from '../lib/markdown';
@@ -26,6 +26,12 @@ interface Props {
 export function PasteStep({ step, token, text, results, passedEarlier, onText, onCheck }: Props) {
   const id = useId();
   const command = applyToken(step.command, token);
+  // Makes a repeated check visible even when its results are the same. In memory only, like the paste.
+  const [last, setLast] = useState<{ count: number; time: string; text: string; repeated: boolean }>();
+  const check = () => {
+    setLast({ count: (last?.count ?? 0) + 1, time: new Date().toLocaleTimeString(), text, repeated: last?.text === text });
+    onCheck();
+  };
   return (
     <div>
       <p className="hint">Run this in the exercise folder:</p>
@@ -48,12 +54,20 @@ export function PasteStep({ step, token, text, results, passedEarlier, onText, o
         placeholder={step.format === 'json' ? 'Paste the JSON here…' : 'Paste the full output here…'}
       />
       <div className="row actions">
-        <button type="button" className="primary" onClick={onCheck} disabled={!text.trim()}>
+        <button type="button" className="primary" onClick={check} disabled={!text.trim()}>
           Check
         </button>
         {passedEarlier && !results && <span className="status-text add">Passed earlier. Pastes aren’t kept, so paste again to re-check.</span>}
       </div>
       <div aria-live="polite">
+        {results && last && (
+          <p className="hint check-run">
+            Check {last.count}, {last.time}.
+            {last.text !== text
+              ? ' The text has changed since this check: select Check again.'
+              : last.repeated && ' This is the same text as the check before, so the result is the same. If you changed something, the command’s output did not change.'}
+          </p>
+        )}
         {results && (
           <ul className="results" aria-label="Check results">
             {results.map((r, i) => {

@@ -4,7 +4,8 @@
  * Terraform or provider upgrade: re-record the fixtures and run this.
  *
  * Fixture layout: fixtures/<id>/<provider>/<pasteId>.pass.<json|txt> and
- * <pasteId>.fail-<reason>.<json|txt>; meta.json holds the recording token.
+ * <pasteId>.fail-<reason>.<json|txt>, plus <pasteId>.pass-<variant>.<json|txt> for
+ * other correct answers; meta.json holds the recording token.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,6 +39,12 @@ for (const ex of EXERCISES) {
           expect(bad.map((r) => `${r.check.kind}: ${r.message}`)).toEqual([]);
           expect(allChecksPass(results)).toBe(true);
         });
+        for (const pass of files.filter((f) => f.startsWith(`${step.id}.pass-`))) {
+          it(`paste "${step.id}": ${pass}, another correct answer, passes every check`, () => {
+            const results = runChecks(readFileSync(join(dir, pass), 'utf8'), step.checks, { token, format: step.format });
+            expect(results.filter((r) => r.status !== 'pass').map((r) => r.message)).toEqual([]);
+          });
+        }
         for (const fail of files.filter((f) => f.startsWith(`${step.id}.fail-`))) {
           it(`paste "${step.id}": ${fail} fails at least one check`, () => {
             const results = runChecks(readFileSync(join(dir, fail), 'utf8'), step.checks, { token, format: step.format });
@@ -52,7 +59,7 @@ for (const ex of EXERCISES) {
 
       it('has no pass/fail fixture for a paste step that does not exist', () => {
         const ids = new Set(pastes.map((p) => p.id));
-        const orphans = files.filter((f) => /\.(pass|fail-[^.]+)\.(json|txt)$/.test(f)).filter((f) => !ids.has(f.replace(/\.(pass|fail-[^.]+)\.(json|txt)$/, '')));
+        const orphans = files.filter((f) => /\.(pass|pass-[^.]+|fail-[^.]+)\.(json|txt)$/.test(f)).filter((f) => !ids.has(f.replace(/\.(pass|pass-[^.]+|fail-[^.]+)\.(json|txt)$/, '')));
         expect(orphans).toEqual([]);
       });
     });
