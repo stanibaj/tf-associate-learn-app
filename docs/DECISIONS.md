@@ -182,10 +182,10 @@ Newest at the bottom of each section.
 - The `<meta>` CSP is added by a Vite plugin at build time only, because the dev
   server needs inline scripts. nginx sends the same policy as a header.
 - Analytics use Umami's full tracker (2026-12-22; the spec first said no
-  analytics). `public/umami.js` is an unmodified copy of `script.js` from the
-  Umami image, not a link to `stats.stab.cloud`, so `script-src` stays `'self'`
-  and a change on that server can't put code next to pasted state. After an
-  Umami upgrade, copy the new file and rerun `e2e/analytics.spec.ts`.
+  analytics), loaded from `stats.stab.cloud` like in our other apps, so it
+  upgrades with the server. A copy inside the app was tried first and dropped
+  for consistency. It means code from that server runs next to pasted state:
+  whoever controls it could read pastes, and `filterPayload` wouldn't stop that.
 - Umami ignores hash-only navigation, so the app reports page changes itself.
   Umami's error tracking is off: error messages can quote the text being parsed.
 - The trade-off: the CSP used to block every connection, now it allows one

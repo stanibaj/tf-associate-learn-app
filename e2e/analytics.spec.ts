@@ -19,6 +19,10 @@ test('production counts page views, and a paste sends nothing', async ({ page, b
       await route.fulfill({ response: await route.fetch({ url: `${baseURL}${url.pathname}` }) });
       return;
     }
+    if (req.url() === 'https://stats.stab.cloud/script.js') {
+      await route.continue(); // the live tracker: this test needs internet access
+      return;
+    }
     sent.push({ url: req.url(), body: req.postData() ?? '' });
     await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{}' });
   });

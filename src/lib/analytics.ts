@@ -1,12 +1,13 @@
 import type { Route } from './router';
 
 /**
- * Analytics with our own Umami (homelab-iac apps/umami), no cookies. Umami's
- * tracker is served from this app (public/umami.js), so the CSP still allows
- * only our own scripts next to pasted state. Everything it sends goes through
- * filterPayload(). Never pass anything the learner typed or pasted to Umami.
+ * Analytics with our own Umami (homelab-iac apps/umami), no cookies. The
+ * tracker is loaded from there, like in our other apps, and everything it sends
+ * goes through filterPayload(). Never pass anything the learner typed or pasted
+ * to Umami.
  */
 const HOSTNAME = 'tf-associate.stab.cloud';
+const UMAMI = 'https://stats.stab.cloud';
 
 type Payload = Record<string, unknown>;
 
@@ -58,7 +59,7 @@ export function startAnalytics(hostname = window.location.hostname): void {
   if (hostname !== HOSTNAME || window.umamiConfig) return;
   window.umamiConfig = {
     websiteId: '94d942a9-10ce-42fb-b7ef-7bc6154e4320',
-    hostUrl: 'https://stats.stab.cloud',
+    hostUrl: UMAMI,
     domains: HOSTNAME,
     // Umami ignores hash-only navigation, so trackPage() reports the pages.
     autoPageview: false,
@@ -68,7 +69,7 @@ export function startAnalytics(hostname = window.location.hostname): void {
     beforeSend: filterPayload,
   };
   const script = document.createElement('script');
-  script.src = '/umami.js';
+  script.src = `${UMAMI}/script.js`;
   script.onload = () => void window.umami?.track();
   document.head.append(script);
 }
