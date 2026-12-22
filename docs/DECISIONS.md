@@ -181,6 +181,12 @@ Newest at the bottom of each section.
   WASM, unlike Shiki.
 - The `<meta>` CSP is added by a Vite plugin at build time only, because the dev
   server needs inline scripts. nginx sends the same policy as a header.
+- Page views are counted with our own request to Umami (2026-12-22; the spec
+  first said no analytics). Umami's script was not used: it would run next to
+  pasted state, and it ignores hash-only navigation. The trade-off: the CSP
+  used to block every connection, now it allows one host, so "pastes are never
+  sent" rests on the code there, checked by `src/lib/analytics.test.ts` and
+  `e2e/analytics.spec.ts`.
 - An exercise attempt (and its token) is created only when the learner clicks
   "Start exercise", so visiting a page doesn't mark it in progress.
 - Concept answers are kept in memory only (the storage schema stores the count).

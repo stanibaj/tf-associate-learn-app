@@ -9,7 +9,8 @@ Deployment: the homelab (`~/homelab/docs/app-onboarding.md`), app name `tf-assoc
 - Every expected value, plan line and JSON path in an exercise comes from a real
   run with `tools/terraform` (1.12.2) and real Docker, saved under `fixtures/`.
   Never write expected output from memory.
-- Never add code that sends pasted output anywhere, and never store pastes.
+- Never add code that sends pasted output anywhere, and never store pastes. The only
+  request the app makes is the page-view count in `src/lib/analytics.ts`; don't add fields to it.
 - Write all questions yourself.
 - Run `npm run lint && npm test && npm run build` before claiming anything works;
   `npm run test:e2e` for the browser path.

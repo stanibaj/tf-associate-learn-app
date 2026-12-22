@@ -300,9 +300,11 @@ interface SavedProgress {
 - Wrap every read and write in try/catch. If storage fails or is empty, start fresh without errors.
 - Offer “Export progress” (download JSON) and “Import progress” so the learner can move between browsers, plus “Reset all progress” with a confirmation.
 - Clear text areas when the learner leaves an exercise.
-- No network calls at runtime other than loading the app’s own static files: no analytics, fonts from CDNs or error reporting. Self-host fonts or use system fonts.
+- No network calls at runtime other than loading the app’s own static files and the page-view count below: no third-party scripts, fonts from CDNs or error reporting. Self-host fonts or use system fonts.
+- Page views are counted in our own Umami (`https://stats.stab.cloud`), on `tf-associate.stab.cloud` only, without cookies or a visitor id. The app sends the request itself (`src/lib/analytics.ts`) rather than loading Umami’s script, so no outside code runs next to pasted state. It sends the page (home, exercises, review or the exercise id), the referring site’s origin, browser language and screen size. Never pasted output, answers, progress, tokens or step ids. The app works the same if the request is blocked.
+- Say so on the home page: “Page visits are counted without cookies; what you paste is never sent.”
 - Show a one-line notice above each paste box: “Output stays in your browser. State can contain secrets; don’t paste real production state.”
-- Set a Content Security Policy that allows only `'self'` for scripts and `connect-src 'none'`, if the host supports headers. Otherwise use a `<meta>` tag.
+- Set a Content Security Policy that allows only `'self'` for scripts and `connect-src https://stats.stab.cloud`, if the host supports headers. Otherwise use a `<meta>` tag.
 
 ## Testing and acceptance criteria
 

@@ -4,6 +4,7 @@ import { ExerciseList } from './components/ExerciseList';
 import { ExercisePage } from './components/ExercisePage';
 import { Home } from './components/Home';
 import { Review } from './components/Review';
+import { countPageView, pagePath } from './lib/analytics';
 import { href, useRoute, type Route } from './lib/router';
 
 const TITLES: Record<Route['name'], string> = { home: 'Home', exercises: 'Exercises', exercise: 'Exercise', review: 'Review', notFound: 'Not found' };
@@ -21,6 +22,7 @@ export function App() {
       window.scrollTo(0, 0);
       if (document.activeElement && document.activeElement !== document.body) mainRef.current?.focus({ preventScroll: true });
     }
+    countPageView(pagePath(route, (id) => EXERCISES_BY_ID.has(id)));
     // Only on page change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
