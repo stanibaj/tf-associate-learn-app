@@ -6,7 +6,7 @@ import { useProgress } from './ProgressContext';
 
 const DESKTOP = '(min-width: 64rem)';
 
-function useIsDesktop(): boolean {
+export function useIsDesktop(): boolean {
   const [desktop, setDesktop] = useState(() => window.matchMedia(DESKTOP).matches);
   useEffect(() => {
     const mq = window.matchMedia(DESKTOP);

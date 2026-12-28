@@ -12,7 +12,13 @@ export default defineConfig({
   // Runs against the production build, so the CSP is the real one.
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: `npm run build && npx vite preview --port ${PORT} --strictPort --host 127.0.0.1 --bypass-lock`, url: `http://127.0.0.1:${PORT}`, reuseExistingServer: !process.env.CI, timeout: 120_000 },
+    : {
+        command: `npm run build && npx vite preview --port ${PORT} --strictPort --host 127.0.0.1 --bypass-lock`,
+        url: `http://127.0.0.1:${PORT}`,
+        reuseExistingServer: !process.env.CI, timeout: 120_000,
+        // Lets a test turn on the fake browser VM (src/vm/index.ts). Production builds never set it.
+        env: { VITE_VM_FAKE: '1' },
+      },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: false } },

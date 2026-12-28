@@ -39,6 +39,8 @@ export interface StarterFile {
 }
 
 export interface Variant {
+  /** Set when the exercise works in the browser VM (src/vm/), with the ports it serves that can be previewed. */
+  vm?: { previewPorts: number[] };
   prerequisites: string[];
   starterFiles?: StarterFile[];
   /** Reference docs for the syntax this variant needs; provider links pinned to the recorded provider version. */
