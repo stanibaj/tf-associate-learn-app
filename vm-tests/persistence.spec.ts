@@ -1,4 +1,4 @@
-import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { chromium, expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { DIR, TOKEN, run, startVm, writeE31 } from './helpers';
 
 const times: Record<string, number> = {};
@@ -216,4 +216,45 @@ test('a disk this image cannot use is reported and kept', async ({ context }) =>
     await page.evaluate(() => window.vmLab?.deleteDisk());
     await startVm(page);
   });
+});
+
+test('a stalled download fails, and a start under way can be stopped', async ({ context }) => {
+  const page = await open(context);
+  const status = page.getByRole('status');
+  const stop = () => page.evaluate(() => window.vmLab?.stop());
+  const startAndWaitFor = async (text: RegExp) => {
+    await page.getByRole('button', { name: /^(Start|Retry)$/ }).click();
+    await expect(status).toHaveText(text, { timeout: 120_000 });
+  };
+
+  // The kernel, never answered.
+  await context.route('**/assets/unkernel-*.wasm', () => {});
+  await startAndWaitFor(/^Downloading/);
+  await stop();
+  await expect(status).toHaveText('Not started');
+  await startAndWaitFor(/^Failed \(files-unavailable\)/);
+  await expect(page.getByRole('alert')).toContainText('stalled');
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+
+  // Once the worker has the kernel.
+  await startAndWaitFor(/^Starting Docker/);
+  await stop();
+  await expect(status).toHaveText('Not started');
+
+  // A real boot timeout: reads of the disk image are held back.
+  const held: Route[] = [];
+  await context.route('**/vm/rootfs.*', (route) => (route.request().method() === 'GET' ? void held.push(route) : route.fallback()));
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(status).toHaveText('Failed (boot-timeout)', { timeout: 240_000 });
+  // The worker is stuck reading, so the tab still has the disk.
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByRole('alert')).toContainText('Reload the page');
+
+  // The reads end at last: the old kernel is stopped, and Retry works without a reload.
+  await context.unroute('**/vm/rootfs.*');
+  for (const route of held) await route.continue().catch(() => {});
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Retry' }).click();
+    await expect(status).toHaveText(/^Ready/, { timeout: 60_000 });
+  }).toPass({ timeout: 180_000 });
 });

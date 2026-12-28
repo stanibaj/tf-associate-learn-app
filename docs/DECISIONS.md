@@ -334,6 +334,16 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   2-core amd64 machine against the production container: 5.1 to 7.8 s, and
   7.8 s after quitting and relaunching the browser with its profile on disk.
   A new disk takes about 6 s. Firefox, WebKit and Safari were not tried.
+- **Time limits** (`machine.ts`). The kernel's download and compile fail with
+  `files-unavailable` after 60 s without progress. From then on the VM has 180 s
+  to be ready (`boot-timeout`). A kernel that ignores its abort for 15 s can't be
+  ended from the page: the tab keeps the disk's lock until it has stopped, and
+  starting again says to reload. This happens while the worker is stuck reading
+  the disk image; once the read ends, starting works again without a reload.
+- **Retrying the code download.** Browsers before about Chrome 156 remember a
+  failed `import()` until a reload (seen in Chrome 150). A retry imports
+  unkernel's chunk with a new query, at the URL from `virtual:unkernel-url`
+  (`scripts/vm-files.ts`).
 - **API** (`src/vm/types.ts`): `getPracticeVm()` gives one VM per tab. The state
   machine (`controller.ts`) is separate from the browser parts (`machine.ts`),
   and `createFakeVm()` runs the same one without a VM. `vm-error` is a seventh

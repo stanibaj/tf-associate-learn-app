@@ -8,12 +8,17 @@
  * `sync` (in practice-save) returns only once IndexedDB has committed.
  */
 import type { KernelHandle, Pty } from 'unkernel';
+import url from 'virtual:unkernel-url';
 import { loadManifest, vmFileUrl, type VmManifest } from './manifest';
 import { VmError, type BootOptions, type Guest, type Shell, type VmFailure, type VmHost } from './types';
 
 export const MEMORY_MIB = 2048;
-/** The VM has to be ready within this long after it starts to boot. */
+/** The kernel's download and compile may go this long without progress. */
+const DOWNLOAD_STALL_MS = 60_000;
+/** The VM has to be ready within this long after the download. */
 const BOOT_TIMEOUT_MS = 180_000;
+/** How long an aborted kernel gets to end. */
+const ABORT_GRACE_MS = 15_000;
 /** The IndexedDB database is kwdisk:<name>-<version>; what is on it has its own version, checked in the VM. */
 const DISK = { name: 'tf-associate', version: 'v1' };
 const LOCK = 'tf-associate-vm-disk';
@@ -23,13 +28,32 @@ const LOCK_WAIT_MS = 3000;
 const MIN_FREE_BYTES = 500 * 1024 * 1024;
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+let failedImports = 0;
+/** After a failure, the same code from a new URL: the browser may have remembered the old one's failure. */
 const loadUnkernel = () =>
-  import('unkernel').catch((error: unknown) => {
+  (failedImports ? (import(/* @vite-ignore */ `${url}?retry=${failedImports}`) as Promise<typeof import('unkernel')>) : import('unkernel')).catch((error: unknown) => {
+    failedImports++;
     throw new VmError('files-unavailable', `The VM's code did not download: ${messageOf(error)}`);
   });
 
 export function browserHost(): VmHost {
   let manifest: VmManifest | undefined;
+  /** A kernel that ignored its abort: it may still have the disk. Settles once it is stopped. */
+  let hung: Promise<void> | undefined;
+
+  /** Gets rid of a kernel that is no longer wanted, however late it turns up. */
+  async function discard(created: Promise<KernelHandle>) {
+    let ended = false;
+    const end = created
+      .then((vm) => vm.stop())
+      .catch(() => {})
+      .then(() => {
+        ended = true;
+        hung = undefined;
+      });
+    await Promise.race([end, new Promise((resolve) => setTimeout(resolve, ABORT_GRACE_MS))]);
+    if (!ended) hung = end;
+  }
 
   return {
     async checkSupport() {
@@ -41,9 +65,12 @@ export function browserHost(): VmHost {
     },
 
     lockDisk() {
+      if (hung) return Promise.reject(new VmError('boot-timeout', 'The VM from the last start has not stopped. Reload the page, then start again.'));
+      // With a hung kernel, the disk is let go only after it.
+      const later = (release: () => void) => () => void (hung ? hung.then(release) : release());
       return new Promise((resolve, reject) => {
         navigator.locks
-          .request(LOCK, { signal: AbortSignal.timeout(LOCK_WAIT_MS) }, () => new Promise<void>((release) => resolve(() => release())))
+          .request(LOCK, { signal: AbortSignal.timeout(LOCK_WAIT_MS) }, () => new Promise<void>((release) => resolve(later(release))))
           .catch((error: unknown) => {
             if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) resolve(null);
             else reject(error);
@@ -81,40 +108,79 @@ export function browserHost(): VmHost {
   async function boot({ signal, onDownload, onStep, onFatal }: BootOptions): Promise<Guest> {
     if (!manifest) throw new Error('checkFiles() comes first');
     const { createKernel, BootError } = await loadUnkernel();
-    const deadline = performance.now() + BOOT_TIMEOUT_MS;
+    signal.throwIfAborted();
+
+    // One time limit at a time: first for a download that stalls, then for the boot.
+    const limit = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let phase: 'download' | 'boot' | 'over' = 'download';
+    const expireIn = (ms: number, reason: VmFailure, message: string) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => limit.abort(new VmError(reason, message)), ms);
+    };
+    const awaitDownload = () => expireIn(DOWNLOAD_STALL_MS, 'files-unavailable', `The VM's download stalled for ${DOWNLOAD_STALL_MS / 1000} s.`);
+    const awaitBoot = () => {
+      if (phase !== 'download') return;
+      phase = 'boot';
+      expireIn(BOOT_TIMEOUT_MS, 'boot-timeout', `The VM was not ready after ${BOOT_TIMEOUT_MS / 1000} s.`);
+    };
+    /** Aborted by stop() and the like, or by a time limit (then its reason is the VmError). */
+    const either = AbortSignal.any([signal, limit.signal]);
+
     let vm: KernelHandle;
     try {
+      awaitDownload();
       // In a worker, so the page stays responsive. One CPU: no cross-origin isolation needed.
-      vm = await createKernel({
+      const created = createKernel({
         distro: vmFileUrl(manifest.rootfs.name),
         worker: true,
         cpus: 1,
         memoryMiB: MEMORY_MIB,
         disks: [{ kind: 'data', template: 'bundled', ...DISK }],
+        signal: either,
         // unkernel's diagnostics; by default they go to console.error.
         log: (message) => console.debug(message),
         onDiskError: (_index, error) => onFatal(diskFailure(error)),
         onProgress: (p) => {
-          if (p.stage === 'download') onDownload(p.loaded, p.total);
+          if (p.stage === 'download') {
+            if (phase === 'download') awaitDownload();
+            onDownload(p.loaded, p.total);
+          } else if (p.stage === 'compiled') awaitBoot();
           // Not the "worker" stage, which comes before the download.
-          else if (p.stage === 'memory' || p.stage === 'instantiate' || p.stage === 'start') onStep('Booting Linux');
+          else if (p.stage === 'memory' || p.stage === 'instantiate' || p.stage === 'start') {
+            awaitBoot();
+            onStep('Booting Linux');
+          }
         },
       });
+      try {
+        vm = await unlessAborted(created, either);
+      } catch (error) {
+        // A kernel whose worker is stuck never settles.
+        if (either.aborted) await discard(created);
+        throw error;
+      }
+
+      try {
+        awaitBoot();
+        // A disk that can't be opened is replaced by one in memory: never go on with that.
+        const disk = 'disks' in vm ? (vm.disks as { persistent: boolean; notice?: string }[])[0] : undefined;
+        if (!disk?.persistent) throw diskFailure(disk?.notice ?? 'no data disk');
+        onStep('Starting Docker');
+        await unlessAborted(waitForBoot(vm, either), either);
+      } catch (error) {
+        await vm.stop();
+        throw error;
+      }
     } catch (error) {
+      if (either.aborted) throw either.reason;
+      if (error instanceof VmError) throw error;
       const stage = error instanceof BootError ? error.stage : 'boot';
       const reason: VmFailure = stage === 'download' || stage === 'compile' ? 'files-unavailable' : stage === 'support' || stage === 'memory' ? 'unsupported-browser' : 'vm-error';
       throw new VmError(reason, `The VM did not start: ${messageOf(error)}`);
-    }
-
-    try {
-      // A disk that can't be opened is replaced by one in memory: never go on with that.
-      const disk = 'disks' in vm ? (vm.disks as { persistent: boolean; notice?: string }[])[0] : undefined;
-      if (!disk?.persistent) throw diskFailure(disk?.notice ?? 'no data disk');
-      onStep('Starting Docker');
-      await waitForBoot(vm, deadline, signal);
-    } catch (error) {
-      await vm.stop();
-      throw error;
+    } finally {
+      phase = 'over';
+      clearTimeout(timer);
     }
 
     let stopped = false;
@@ -147,9 +213,19 @@ function diskFailure(error: unknown): VmError {
   return new VmError('disk-unusable', `The VM's disk can't be used: ${text}`);
 }
 
+/** `promise`, or the signal's reason as soon as it aborts. */
+function unlessAborted<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    if (signal.aborted) abort();
+    else signal.addEventListener('abort', abort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
 /** Waits for practice-boot's result. */
-async function waitForBoot(vm: KernelHandle, deadline: number, signal: AbortSignal): Promise<void> {
-  while (performance.now() < deadline) {
+async function waitForBoot(vm: KernelHandle, signal: AbortSignal): Promise<void> {
+  for (;;) {
     signal.throwIfAborted();
     let status = '';
     try {
@@ -161,7 +237,6 @@ async function waitForBoot(vm: KernelHandle, deadline: number, signal: AbortSign
     if (status.startsWith('disk-unusable ')) throw new VmError('disk-unusable', `The VM's disk can't be used: ${status.slice('disk-unusable '.length)}.`);
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  throw new VmError('boot-timeout', `The VM was not ready after ${BOOT_TIMEOUT_MS / 1000} s.`);
 }
 
 function shell(pty: Pty): Shell {
