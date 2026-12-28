@@ -17,7 +17,7 @@ export const MEMORY_MIB = 2048;
 const DOWNLOAD_STALL_MS = 60_000;
 /** The VM has to be ready within this long after the download. */
 const BOOT_TIMEOUT_MS = 180_000;
-/** How long an aborted kernel gets to end. */
+/** How long a kernel gets to end once told to. */
 const ABORT_GRACE_MS = 15_000;
 /** The IndexedDB database is kwdisk:<name>-<version>; what is on it has its own version, checked in the VM. */
 const DISK = { name: 'tf-associate', version: 'v1' };
@@ -38,13 +38,17 @@ const loadUnkernel = () =>
 
 export function browserHost(): VmHost {
   let manifest: VmManifest | undefined;
-  /** A kernel that ignored its abort: it may still have the disk. Settles once it is stopped. */
-  let hung: Promise<void> | undefined;
+  /** A kernel that didn't stop: it may still have the disk. `ended` settles once it has. */
+  let hung: { ended: Promise<void>; reason: VmFailure } | undefined;
 
-  /** Gets rid of a kernel that is no longer wanted, however late it turns up. */
-  async function discard(created: Promise<KernelHandle>) {
+  /**
+   * Stops a kernel that is no longer wanted, however late it turns up, and waits
+   * a limited time for it: a stuck worker doesn't answer. `reason` is what a
+   * start reports while it hasn't stopped.
+   */
+  async function discard(created: KernelHandle | Promise<KernelHandle>, reason: VmFailure) {
     let ended = false;
-    const end = created
+    const end = Promise.resolve(created)
       .then((vm) => vm.stop())
       .catch(() => {})
       .then(() => {
@@ -52,7 +56,7 @@ export function browserHost(): VmHost {
         hung = undefined;
       });
     await Promise.race([end, new Promise((resolve) => setTimeout(resolve, ABORT_GRACE_MS))]);
-    if (!ended) hung = end;
+    if (!ended) hung = { ended: end, reason };
   }
 
   return {
@@ -65,9 +69,9 @@ export function browserHost(): VmHost {
     },
 
     lockDisk() {
-      if (hung) return Promise.reject(new VmError('boot-timeout', 'The VM from the last start has not stopped. Reload the page, then start again.'));
+      if (hung) return Promise.reject(new VmError(hung.reason, 'The VM from the last start has not stopped. Reload the page, then start again.'));
       // With a hung kernel, the disk is let go only after it.
-      const later = (release: () => void) => () => void (hung ? hung.then(release) : release());
+      const later = (release: () => void) => () => void (hung ? hung.ended.then(release) : release());
       return new Promise((resolve, reject) => {
         navigator.locks
           .request(LOCK, { signal: AbortSignal.timeout(LOCK_WAIT_MS) }, () => new Promise<void>((release) => resolve(later(release))))
@@ -157,9 +161,14 @@ export function browserHost(): VmHost {
         vm = await unlessAborted(created, either);
       } catch (error) {
         // A kernel whose worker is stuck never settles.
-        if (either.aborted) await discard(created);
+        if (either.aborted) await discard(created, 'boot-timeout');
         throw error;
       }
+
+      // A VM that dies while booting fails at once, not at the time limit.
+      const died = new AbortController();
+      void vm.exited.then((exit) => died.abort(new VmError('vm-error', `The VM stopped while starting (${exit.reason ?? `code ${exit.code}`}).`)));
+      const booting = AbortSignal.any([either, died.signal]);
 
       try {
         awaitBoot();
@@ -167,10 +176,13 @@ export function browserHost(): VmHost {
         const disk = 'disks' in vm ? (vm.disks as { persistent: boolean; notice?: string }[])[0] : undefined;
         if (!disk?.persistent) throw diskFailure(disk?.notice ?? 'no data disk');
         onStep('Starting Docker');
-        await unlessAborted(waitForBoot(vm, either), either);
+        await unlessAborted(waitForBoot(vm, booting), booting);
       } catch (error) {
-        await vm.stop();
-        throw error;
+        // The failure is decided: the time limit mustn't replace it while the kernel stops.
+        const failure: unknown = either.aborted ? either.reason : error;
+        clearTimeout(timer);
+        await discard(vm, 'boot-timeout');
+        throw failure;
       }
     } catch (error) {
       if (either.aborted) throw either.reason;
@@ -201,7 +213,7 @@ export function browserHost(): VmHost {
       fetch: (port, path) => vm.fetch(new URL(path, `http://localhost:${port}`)),
       async stop() {
         stopped = true;
-        await vm.stop();
+        await discard(vm, 'vm-error');
       },
     };
   }

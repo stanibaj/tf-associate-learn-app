@@ -161,4 +161,72 @@ describe("browser VM's time limits", () => {
     expect(vm.getState().phase).toBe('idle');
     expect(held).toBe(false);
   });
+
+  it('reports the boot timeout when the kernel gets stuck while the guest starts Docker', async () => {
+    const stuck = kernel('');
+    let end: () => void = () => {};
+    stuck.stop.mockImplementation(() => new Promise<void>((resolve) => (end = resolve)));
+    createKernel.mockResolvedValueOnce(stuck);
+    const { vm, started } = await starting();
+    await advance(181 + 16);
+    await started;
+    expect(vm.getState()).toMatchObject({ phase: 'failed', reason: 'boot-timeout' });
+    await vm.retry();
+    expect(vm.getState()).toMatchObject({ phase: 'failed', message: expect.stringContaining('Reload') });
+    expect(held).toBe(true);
+
+    end();
+    await vi.waitFor(() => expect(held).toBe(false));
+    createKernel.mockResolvedValueOnce(kernel());
+    await vm.retry();
+    expect(vm.getState().phase).toBe('ready');
+  });
+
+  it('fails with "vm-error" at once when the VM dies while booting', async () => {
+    const dying = kernel('');
+    let die: (exit: unknown) => void = () => {};
+    dying.exited = new Promise((resolve) => (die = resolve));
+    createKernel.mockResolvedValueOnce(dying);
+    const { vm, started } = await starting();
+    await advance(1);
+    die({ code: 253, reason: 'panic' });
+    await advance(1);
+    await started;
+    expect(vm.getState()).toMatchObject({ phase: 'failed', reason: 'vm-error', message: expect.stringContaining('panic') });
+    const asked = dying.exec.mock.calls.length;
+    await advance(5);
+    expect(dying.exec).toHaveBeenCalledTimes(asked);
+  });
+
+  /** A running VM that then stops answering: neither the save nor stop() settles. */
+  async function stuckWhenReady() {
+    const stuck = kernel();
+    createKernel.mockResolvedValueOnce(stuck);
+    const { vm, started } = await starting();
+    await started;
+    stuck.exec.mockImplementation(() => new Promise(() => {}));
+    stuck.stop.mockImplementation(() => new Promise<void>(() => {}));
+    return { vm, onDiskError: createKernel.mock.calls[0]?.[0].onDiskError as (index: number, error: Error) => void };
+  }
+
+  it('can be retried after a stuck running VM failed, and says to reload', async () => {
+    const { vm, onDiskError } = await stuckWhenReady();
+    onDiskError(0, new Error('I/O'));
+    const retried = vm.retry();
+    await advance(16);
+    await retried;
+    expect(vm.getState()).toMatchObject({ phase: 'failed', reason: 'vm-error', message: expect.stringContaining('Reload') });
+    expect(held).toBe(true);
+  });
+
+  it('settles stop() and deleteDisk() on a stuck running VM', async () => {
+    const { vm } = await stuckWhenReady();
+    const stopped = vm.stop();
+    await advance(30 + 16);
+    await stopped;
+    const refused = expect(vm.deleteDisk()).rejects.toThrow('Reload');
+    await advance(1);
+    await refused;
+    expect(held).toBe(true);
+  });
 });

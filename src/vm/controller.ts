@@ -1,5 +1,7 @@
 import { VmError, type Guest, type PracticeVm, type VmHost, type VmState } from './types';
 
+/** How long the last save gets: a stuck VM never finishes it. */
+const SAVE_TIMEOUT_MS = 30_000;
 const IN_USE = 'The VM is already running in another tab. Close it there, then try again.';
 
 const asVmError = (error: unknown) => (error instanceof VmError ? error : new VmError('vm-error', error instanceof Error ? error.message : String(error)));
@@ -25,7 +27,7 @@ export function createVm(host: VmHost): PracticeVm {
     const old = guest;
     guest = undefined;
     if (old) {
-      if (flush) await old.sync().catch(() => {});
+      if (flush) await Promise.race([old.sync().catch(() => {}), new Promise((resolve) => setTimeout(resolve, SAVE_TIMEOUT_MS))]);
       await old.stop().catch(() => {});
     }
     release?.();
@@ -58,9 +60,13 @@ export function createVm(host: VmHost): PracticeVm {
       if (signal.aborted) throw new VmError('vm-error', 'stopped');
     };
     try {
+      // Not at once: a listener that calls start() must find this start under way.
+      await null;
+      current();
+      // Before waiting for the last VM to end, which can take a while.
+      set({ phase: 'starting', step: 'Checking this browser' });
       await closing;
       current();
-      set({ phase: 'starting', step: 'Checking this browser' });
       await host.checkSupport();
       current();
       const lock = await host.lockDisk();

@@ -336,10 +336,12 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   A new disk takes about 6 s. Firefox, WebKit and Safari were not tried.
 - **Time limits** (`machine.ts`). The kernel's download and compile fail with
   `files-unavailable` after 60 s without progress. From then on the VM has 180 s
-  to be ready (`boot-timeout`). A kernel that ignores its abort for 15 s can't be
-  ended from the page: the tab keeps the disk's lock until it has stopped, and
-  starting again says to reload. This happens while the worker is stuck reading
-  the disk image; once the read ends, starting works again without a reload.
+  to be ready (`boot-timeout`); one that dies before that fails at once
+  (`vm-error`). Stopping saves first, for at most 30 s. A kernel that doesn't
+  stop within 15 s, during a boot or later, can't be ended from the page: the
+  tab keeps the disk's lock until it has stopped, and starting again says to
+  reload. This happens while the worker is stuck reading the disk image; once
+  the read ends, starting works again without a reload.
 - **Retrying the code download.** Browsers before about Chrome 156 remember a
   failed `import()` until a reload (seen in Chrome 150). A retry imports
   unkernel's chunk with a new query, at the URL from `virtual:unkernel-url`
