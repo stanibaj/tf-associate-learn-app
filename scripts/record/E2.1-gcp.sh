@@ -7,6 +7,15 @@ save init-unpinned.pass.txt tf init -no-color
 save version.fail-unpinned.txt tf version
 solution terraform.tf "$S/terraform.tf"
 save init-locked.pass.txt tf init -no-color
+# Other constraints: equivalent ones must pass, a wrong one must fail.
+locked_for() {
+  sed -i "s/\"~> 7.0\"/\"$2\"/" terraform.tf
+  save "$1" tf init -no-color
+  solution terraform.tf "$S/terraform.tf"
+}
+locked_for init-locked.pass-upper-bound.txt '~> 7.0, < 8.0.0'
+locked_for init-locked.pass-range.txt '>= 7.0, < 8.0'
+locked_for init-locked.fail-patch-only.txt '~> 7.0.0'
 cp "$FIX/init-unpinned.pass.txt" "$FIX/init-locked.fail-no-constraint-yet.txt"
 save init-upgrade-7.log tf init -upgrade -no-color
 save version.pass.txt tf version

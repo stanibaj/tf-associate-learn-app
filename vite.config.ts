@@ -2,6 +2,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
+import { starterArchives } from './scripts/starter-archives.ts';
 
 /**
  * The page only loads its own files and our Umami's tracker, and connects
@@ -32,7 +33,7 @@ function cspMeta(): Plugin {
 // The app is served from the root of tf-associate.stab.cloud, so base stays '/'.
 export default defineConfig({
   base: '/',
-  plugins: [react(), cspMeta()],
+  plugins: [react(), cspMeta(), starterArchives()],
   build: {
     target: 'es2022',
     // No inline scripts or styles: the CSP allows only 'self'.

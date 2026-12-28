@@ -783,6 +783,10 @@ textarea.paste:focus-visible {
   outline-offset: 0;
 }
 
+.check-run {
+  margin: 0.75rem 0 0;
+}
+
 .results {
   list-style: none;
   margin: 0.75rem 0 0;
@@ -1077,6 +1081,10 @@ textarea.paste:focus-visible {
   margin: 0 0 1.25rem;
 }
 
+.folder-setup .help {
+  margin: 0.8rem 0 0;
+}
+
 .help summary {
   cursor: pointer;
   padding: 0.6rem 0.8rem;
@@ -1307,4 +1315,75 @@ textarea.paste:focus-visible {
 .step:focus-visible,
 h2[tabindex='-1']:focus-visible {
   outline-offset: 4px;
+}
+
+.import-dialog {
+  width: min(44rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+}
+
+.import-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.import-dialog h2 {
+  margin-top: 0;
+}
+
+.import-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.6rem;
+  align-items: baseline;
+  margin-top: 0.6rem;
+  cursor: pointer;
+}
+
+.import-option .hint {
+  grid-column: 2;
+  margin: 0;
+}
+
+.import-warning {
+  padding: 0.5rem 0.7rem;
+  border-left: 3px solid var(--destroy);
+  background: var(--code-bg);
+}
+
+.import-table {
+  overflow-x: auto;
+}
+
+.import-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.import-table th,
+.import-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.import-check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.import-pick {
+  align-items: center;
+  margin-bottom: 0.5rem;
 }

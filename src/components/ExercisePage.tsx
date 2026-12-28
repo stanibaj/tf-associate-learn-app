@@ -254,7 +254,7 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
           <h2 id="setup-h">Set up</h2>
           <Prerequisites variant={variant} />
           {needsDocker(provider, variant) && <DockerHelp />}
-          <FolderSetup exerciseId={ex.id} zipName={zipName} hasFiles={files.length > 0} onDownload={download} />
+          <FolderSetup exerciseId={ex.id} provider={provider} token={token} zipName={zipName} hasFiles={files.length > 0} onDownload={download} />
           <h3>Reference docs</h3>
           <p className="hint">The syntax you need is in these pages. Look up the arguments there and adapt the starter to what each step asks.</p>
           <DocLinks links={variant.docs} />

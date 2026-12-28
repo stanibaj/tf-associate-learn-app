@@ -301,9 +301,9 @@ The bucket gets the winning value as a label, and the \`greeting\` output shows 
     },
     {
       kind: 'truefalse',
-      prompt: 'Setting `TF_VAR_region=eu` is the way to override a value set in terraform.tfvars for one run.',
+      prompt: '`terraform.tfvars` sets `region = "us"`. In your terminal, you set an environment variable with `export TF_VAR_region=eu`, then run `terraform apply` in the same terminal. Terraform uses `eu` for this run.',
       answer: false,
-      explain: 'Environment variables rank below every tfvars file. Use `-var region=eu` to override for a single run.',
+      explain: 'Terraform uses `us`. An environment variable set in the terminal ranks below `terraform.tfvars`, so the file wins. To override the file for a single run, pass the value on the command line: `terraform apply -var region=eu`.',
     },
     {
       kind: 'multi',

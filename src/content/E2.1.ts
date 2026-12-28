@@ -5,6 +5,19 @@ import mainTf from '../../starter/E2.1/docker/main.tf?raw';
 import gTerraformTf from '../../starter/E2.1/gcp/terraform.tf?raw';
 import gMainTf from '../../starter/E2.1/gcp/main.tf?raw';
 
+/**
+ * Regex for a constraint line as Terraform prints it, accepting every way to write
+ * "from <major>.<minor> on, below the next major": `~> 3.9`, `~> 3.9, < 4.0.0`,
+ * `>= 3.9.0, < 4.0.0`. Terraform normalizes the versions and may wrap the line.
+ */
+function sameMajorFrom(major: number, minor: number, end: string): string {
+  const pessimistic = `~>\\s+${major}\\.${minor}(?![.\\d])`;
+  const lower = `>=\\s+${major}\\.${minor}\\.0(?!\\d)`;
+  const upper = `<\\s+${major + 1}\\.0\\.0(?!\\d)`;
+  const has = (term: string) => `(?=[^";]*(?:${pessimistic}|${term}))`;
+  return `${has(lower)}${has(upper)}(?:${pessimistic}|${lower}|${upper})(?:,\\s+(?:${pessimistic}|${lower}|${upper}))*${end}`;
+}
+
 export const E2_1: Exercise = {
   id: 'E2.1',
   objective: 2,
@@ -105,7 +118,7 @@ export const E2_1: Exercise = {
           checks: [
             { kind: 'textMatches', regex: 'provider "registry\\.terraform\\.io/kreuzwerker/docker"', describe: 'A `provider "registry.terraform.io/kreuzwerker/docker"` block', hint: 'Init writes `.terraform.lock.hcl` in the working directory when it succeeds. Run the command in the exercise folder after a successful `terraform init`.' },
             { kind: 'textMatches', regex: 'version\\s+= "3\\.\\d+\\.\\d+"', describe: 'The selected version, a 3.x release', hint: 'The `version` line records the exact version selected. If it shows 4.x, the constraint allowed 4.0 and later.' },
-            { kind: 'textMatches', regex: 'constraints = "~> 3\\.9"', describe: 'The constraint `~> 3.9`', hint: 'The `constraints` line copies the constraint from `required_providers`. Write it as `version = "~> 3.9"`, then run `terraform init` again.' },
+            { kind: 'textMatches', regex: `constraints = "${sameMajorFrom(3, 9, '"')}`, describe: 'A constraint that allows 3.9 and later 3.x releases, but not 4.0, such as `~> 3.9`', hint: 'The `constraints` line copies the constraint from `required_providers`. Allow 3.9 and later 3.x only, for example with `version = "~> 3.9"`, then run `terraform init` again. Already fixed it and this line is still the old one? Init rewrites it only when the selected version changes. Delete `.terraform.lock.hcl` and run plain `terraform init` again.' },
           ],
         },
         {
@@ -223,8 +236,8 @@ export const E2_1: Exercise = {
           command: 'terraform init -no-color',
           format: 'text',
           checks: [
-            { kind: 'textMatches', regex: 'locked provider registry\\.terraform\\.io/hashicorp/google\\s+8\\.\\d+\\.\\d+ does not match configured version constraint ~> 7\\.0', describe: 'The error that the locked 8.x version doesn’t match `~> 7.0`', hint: 'Run plain `terraform init`, without `-upgrade`, right after adding `version = "~> 7.0"`. If init succeeded, the lock file was missing or already held a 7.x version.' },
-            { kind: 'textMatches', regex: 'must use\\s+terraform init -upgrade', describe: 'The advice to use `terraform init -upgrade`', hint: 'This advice comes with the lock file error. Paste the complete init output.' },
+            { kind: 'textMatches', regex: `locked provider registry\\.terraform\\.io/hashicorp/google\\s+8\\.\\d+\\.\\d+\\s+does\\s+not\\s+match\\s+configured\\s+version\\s+constraint\\s+${sameMajorFrom(7, 0, ';')}`, describe: 'The error that the locked 8.x version doesn’t match a constraint for 7.x only, such as `~> 7.0`', hint: 'Run plain `terraform init`, without `-upgrade`, right after adding `version = "~> 7.0"`. If init succeeded, the lock file was missing or already held a 7.x version.' },
+            { kind: 'textMatches', regex: 'must\\s+use\\s+terraform\\s+init\\s+-upgrade', describe: 'The advice to use `terraform init -upgrade`', hint: 'This advice comes with the lock file error. Paste the complete init output.' },
           ],
         },
         {
@@ -258,7 +271,7 @@ export const E2_1: Exercise = {
           checks: [
             { kind: 'textMatches', regex: 'provider "registry\\.terraform\\.io/hashicorp/google"', describe: 'A `provider "registry.terraform.io/hashicorp/google"` block', hint: 'Init writes `.terraform.lock.hcl` when it succeeds. Run the command in the exercise folder.' },
             { kind: 'textMatches', regex: 'version\\s+= "7\\.\\d+\\.\\d+"', describe: 'The selected version, a 7.x release', hint: 'The `version` line records the exact selection. If it shows 8.x, run `terraform init -upgrade` with the `~> 7.0` constraint.' },
-            { kind: 'textMatches', regex: 'constraints = "~> 7\\.0"', describe: 'The constraint `~> 7.0`', hint: 'The `constraints` line copies the constraint from `required_providers`. Write it as `version = "~> 7.0"`.' },
+            { kind: 'textMatches', regex: `constraints = "${sameMajorFrom(7, 0, '"')}`, describe: 'A constraint that allows any 7.x release, but not 8.0, such as `~> 7.0`', hint: 'The `constraints` line copies the constraint from `required_providers`. Allow 7.x only, for example with `version = "~> 7.0"`. Already fixed it and this line is still the old one? Init rewrites it only when the selected version changes. Delete `.terraform.lock.hcl` and run plain `terraform init` again.' },
           ],
         },
         {

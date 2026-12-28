@@ -42,8 +42,9 @@ digest.
 - `Dockerfile`: Node builds the static files; unprivileged nginx (UID 101)
   serves them on port 8080. Health check: `GET /healthz`. It runs with a
   read-only root filesystem and a tmpfs on `/tmp`.
-- `docker/nginx.conf` and `docker/security-headers.conf`: caching and the
-  security headers. The CSP header must match `CSP` in `vite.config.ts`
+- `docker/nginx.conf` and `docker/security-headers.conf`: caching, filling the
+  attempt token into the starter downloads (`/starter/<token>/<id>-<provider>.tar`),
+  and the security headers. The CSP header must match `CSP` in `vite.config.ts`
   (checked by `tests/docker.test.ts`).
 - `.github/workflows/image.yml`: builds on every push and PR; on `main` pushes
   `harbor.beefalo-fort.ts.net/apps/tf-associate:<sha>` and prints the digest

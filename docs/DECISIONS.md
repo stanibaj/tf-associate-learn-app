@@ -64,6 +64,19 @@ Newest at the bottom of each section.
   PowerShell commands are written from the PowerShell docs and have not been
   run: no Windows or pwsh on the build host. Commands are built by
   `src/lib/shell.ts`, which only accepts shell-safe ids and file names.
+- **One-line starter download (owner request, 2026-12-22).** Set up leads with
+  one command that makes the folder, downloads the starter and unpacks it; the
+  zip stays under "Use a zip file instead". The build writes one uncompressed
+  tar per variant to `dist/starter/` (`scripts/starter-archives.ts`, from the
+  exercise content, so it matches the files shown). nginx serves it at
+  `/starter/<token>/<id>-<provider>.tar` and replaces `{{token}}` with the
+  URL's token (`sub_filter`). Token and placeholder are both 9 bytes, so the
+  tar stays valid; a zip would fail its checksums. No backend is involved, and
+  only the random attempt token is sent, by the learner's own `curl`. On Windows
+  it uses the built-in `curl.exe` and `tar.exe`, through a file because
+  PowerShell 5.1 corrupts binary pipes. That command was run with PowerShell on
+  Linux (`curl`/`tar` standing in for the `.exe`s), not on Windows. A static host without this rewriting
+  would need another way to fill in the token.
 - **Copy buttons work on plain HTTP.** `navigator.clipboard` exists only in
   secure contexts (HTTPS or localhost), so on a plain-HTTP address such as a
   tailnet IP the app falls back to a hidden textarea and
@@ -86,6 +99,26 @@ Newest at the bottom of each section.
   Generic checks (valid JSON, token, version) share built-in hints in the
   engine; every other check must carry its own, and the schema test fails
   without one.
+- **Repeated checks are visible (owner feedback).** Each check shows its number
+  and time, says when the paste is the same as the check before, and marks the
+  result as old once the text is edited.
+- **Import never loses progress silently (owner feedback).** The import dialog
+  lists every exercise here, in the file and after the import. Keeping is the
+  default: per exercise, the attempt that is further along wins (passed beats
+  unfinished, the current one wins a tie), taken whole because its steps belong
+  to its token. A checkbox per exercise overrides that choice. Any passed exercise
+  that would be lost is named. In an empty browser there is no keep/replace
+  question, only the checkboxes.
+- **Several tabs share progress.** Each change is applied to what is stored now,
+  not to the tab's own copy, and tabs follow each other's saves (`storage` event).
+- **Equivalent answers pass (owner feedback).** E2.1 accepts every constraint that
+  means the same as `~> 3.9`, such as `~> 3.9, < 4.0.0` or `>= 3.9, < 4.0`. When a
+  task can be solved correctly in more than one way, record the others as
+  `<pasteId>.pass-<variant>.<ext>`; the content test requires them to pass.
+- **E2.1 lock file constraints (owner feedback, confirmed on 1.12.2,
+  `fixtures/E2.1/docker/lock.fail-stale-constraint.txt`).** Init, with or
+  without `-upgrade`, leaves the `constraints` line alone when the selected
+  version stays the same. The hint says to delete the lock file and run init.
 - **Exercise list panel (owner feedback).** Exercise pages have a sticky left
   panel (from 64rem) listing all exercises by objective with passed/current
   marks; only the open exercise expands into its steps, with status and "you

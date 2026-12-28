@@ -253,7 +253,7 @@ The app has four screens. Each exercise is one scrolling page where steps unlock
 ### Exercise page
 
 1. Header: title, objective, concepts as tags, provider switch, token with a copy button and a “New attempt” button.
-2. Prerequisites and starter files, each with a copy button, plus “Download starter as zip”.
+2. Prerequisites and starter files, each with a copy button, plus a one-line download-and-unpack command (bash/zsh and PowerShell) and “Download starter as zip”.
 3. Steps in order. A `predict` step locks once answered, and later steps stay hidden until it is. A `paste` step has a large monospace text area, the exact command with a copy button, and a “Check” button. The next step unlocks when all its checks pass.
 4. Concept questions after the last step, with explanations shown after each answer.
 5. Result: passed or not, predictions right out of total, and the cleanup instructions, always shown.
@@ -298,7 +298,7 @@ interface SavedProgress {
 ### Rules
 
 - Wrap every read and write in try/catch. If storage fails or is empty, start fresh without errors.
-- Offer “Export progress” (download JSON) and “Import progress” so the learner can move between browsers, plus “Reset all progress” with a confirmation.
+- Offer “Export progress” (download JSON) and “Import progress” so the learner can move between browsers. Import first shows what will change per exercise and asks whether to keep current progress and add from the file (default) or replace everything. Plus “Reset all progress” with a confirmation.
 - Clear text areas when the learner leaves an exercise.
 - No network calls at runtime other than loading the app’s own static files and the analytics below: no other scripts, fonts from CDNs or error reporting. Self-host fonts or use system fonts.
 - Analytics go to our own Umami (`https://stats.stab.cloud`), on `tf-associate.stab.cloud` only, without cookies or a visitor id. Umami’s tracker is loaded from there, as in our other apps. It sends page views (home, exercises, review or the exercise id, and the page title), page load times, the referring site’s origin, browser language and screen size, and named events if a button is given one. Every request passes a filter that drops all other fields (`filterPayload` in `src/lib/analytics.ts`). Never pasted output, answers, progress, tokens or step ids. No error tracking, visitor identification or session recording. The app works the same if analytics are blocked.
