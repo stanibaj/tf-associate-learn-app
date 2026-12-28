@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# From unkernel 0.3.0-261211-8c60aa6 (guest/distro/debian): crun, called as runc
+# is by containerd's shim, with two changes to the bundle's config.json first.
+# The kernel has no bpf(2), so the device cgroup rules become "allow all", and
+# it has no io controller, so the empty blockIO is removed.
+bundle= prev=
+for a; do
+	case $prev in --bundle|-b) bundle=$a ;; esac
+	case $a in --bundle=*) bundle=${a#--bundle=} ;; esac
+	prev=$a
+done
+if [ -n "$bundle" ] && [ -f "$bundle/config.json" ]; then
+	sed -i -e 's/"resources":{"devices":\[[^]]*\]/"resources":{"devices":[{"allow":true,"access":"rwm"}]/' \
+		-e 's/,"blockIO":{}//' "$bundle/config.json" || exit 1
+fi
+exec /usr/bin/crun "$@"

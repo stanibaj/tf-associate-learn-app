@@ -1,0 +1,7 @@
+{
+  "ip6tables": false,
+  "default-cgroupns-mode": "host",
+  "default-runtime": "kw-crun",
+  "runtimes": { "kw-crun": { "path": "/usr/local/libexec/kw-docker-runtime" } },
+  "registry-mirrors": ["http://127.0.0.1:5000"]
+}

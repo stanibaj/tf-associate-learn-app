@@ -10,11 +10,13 @@ Deployment: the homelab (`~/homelab/docs/app-onboarding.md`), app name `tf-assoc
   run with `tools/terraform` (1.12.2) and real Docker, saved under `fixtures/`.
   Never write expected output from memory.
 - Never add code that sends pasted output anywhere, and never store pastes. The only
-  requests the app makes are Umami's, through the filter in `src/lib/analytics.ts`:
+  requests the app makes are for its own files (the browser VM's under `/vm/`, only after
+  the learner starts it) and Umami's, through the filter in `src/lib/analytics.ts`:
   never put learner input in an event, and don't turn on error tracking or recording.
 - Write all questions yourself.
 - Run `npm run lint && npm test && npm run build` before claiming anything works;
-  `npm run test:e2e` for the browser path.
+  `npm run test:e2e` for the browser path, and `npm run vm:build && npm run test:vm`
+  after changing `vm/` or `src/vm/`.
 - Docker in this session: the user's shell may predate the docker group, so run
   Docker and Terraform-with-Docker commands via `sg docker -c '...'`.
 

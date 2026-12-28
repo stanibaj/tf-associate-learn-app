@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:vm": "playwright test --config playwright.vm.config.ts",
+    "vm:build": "node -e \"fs.rmSync('vm/dist', { recursive: true, force: true })\" && docker build --target vm-files --output type=local,dest=vm/dist ."
   },
   "engines": {
     "node": ">=22"
@@ -21,7 +23,8 @@
     "fflate": "0.8.4",
     "prismjs": "1.30.0",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "unkernel": "0.3.0-261211-8c60aa6"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

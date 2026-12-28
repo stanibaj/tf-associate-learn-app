@@ -3,7 +3,8 @@
 Hands-on exercises for the HashiCorp Terraform Associate (004) exam. You run
 real Terraform on your own machine (Docker or GCP), paste the output back, and
 the page checks it, entirely in your browser. No backend, no accounts; pasted
-output is never stored or sent anywhere. Page visits and load times
+output is never stored or sent anywhere. An optional Linux VM in the browser
+(in development, see `vm-lab.html`) runs Docker and Terraform without a network. Page visits and load times
 are measured with a self-hosted Umami, without cookies (`src/lib/analytics.ts`).
 
 ## Run locally
@@ -16,6 +17,20 @@ npm run dev          # http://localhost:5173
 Other scripts: `npm run lint`, `npm test` (engine, content and schema tests
 against recorded fixtures), `npm run build`, `npm run test:e2e` (Playwright,
 against the production build).
+
+## The browser VM
+
+```sh
+npm run vm:build     # needs Docker; exports the VM files to vm/dist (not in git)
+npm run dev          # then http://localhost:5173/vm-lab.html
+npm run test:vm      # completes E3.1 inside the VM; honours E2E_BASE_URL
+```
+
+`vm/` and the `vm-*` stages of the `Dockerfile` build the root file system
+from checksummed downloads (`vm/downloads.lock`, `vm/debs.lock`; regenerate
+the latter with `sh vm/lock-debs.sh`). Nothing arm64 runs during the build.
+The production image serves it under `/vm/`, with `/vm/licenses.txt`.
+`npm run build` and CI don't need it.
 
 ## Add an exercise
 

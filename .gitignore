@@ -9,3 +9,5 @@ test-results/
 *.tfplan
 .env*
 e2e/.generated
+vm/dist/
+vm/.lock/

@@ -3,6 +3,45 @@
 # nginx on port 8080 (UID 101). No environment variables, no secrets, no
 # required build args (GIT_SHA only fills /version). Built and pushed to Harbor by .github/workflows/image.yml.
 
+# The browser VM image (vm/), served under /vm/. Nothing arm64 is run while
+# building it, so no emulation is needed. After changing SNAPSHOT or
+# DEBIAN_ARM64, run vm/lock-debs.sh.
+ARG SNAPSHOT=20261220T000000Z
+ARG DEBIAN_AMD64=debian:trixie-slim@sha256:110eb7328fd5fe79e6ffe98b9049db1d444f645f6978f5b3575aefdf998d4dea
+ARG DEBIAN_ARM64=debian:trixie-slim@sha256:ce37a7687975666b0c8a9df65d81d466f03c8bc7296f4e1d36ecc5e4a592e0e7
+# nginx:stable-alpine for arm64, the image exercise E3.1 runs inside the VM.
+ARG NGINX_DIGEST=sha256:5cb308c346c6d2bea51b7d4b71c2a60833d97925e5460a9eb18d656016aa9559
+
+# The build tools, from the same day's Debian, so mkfs.erofs doesn't change
+# under us and the same inputs give the same VM image.
+FROM --platform=$BUILDPLATFORM ${DEBIAN_AMD64} AS vm-tools
+ARG SNAPSHOT
+RUN rm -f /etc/apt/sources.list.d/* \
+  && printf 'deb http://snapshot.debian.org/archive/debian/%s trixie main\ndeb http://snapshot.debian.org/archive/debian-security/%s trixie-security main\n' "$SNAPSHOT" "$SNAPSHOT" > /etc/apt/sources.list \
+  && apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=5 update -qq \
+  && apt-get install -y -qq --no-install-recommends ca-certificates curl erofs-utils python3 unzip xz-utils >/dev/null
+
+# Root file systems to copy from. Nothing runs in these.
+FROM --platform=linux/arm64 ${DEBIAN_ARM64} AS vm-debian
+FROM --platform=linux/arm64 nginx@${NGINX_DIGEST} AS vm-nginx
+
+FROM vm-tools AS vm-downloads
+ARG NGINX_DIGEST
+COPY vm/downloads.lock vm/debs.lock vm/fetch.sh /src/
+WORKDIR /downloads
+RUN bash /src/fetch.sh "$NGINX_DIGEST"
+COPY --from=vm-nginx /lib/apk/db/installed /downloads/nginx-apk-installed
+
+FROM vm-tools AS vm-build
+COPY --from=vm-debian / /rootfs
+COPY --from=vm-downloads /downloads /downloads
+COPY vm /src
+RUN bash /src/build.sh
+
+# What /vm/ serves; "npm run vm:build" exports it to vm/dist.
+FROM scratch AS vm-files
+COPY --from=vm-build /out/vm /
+
 # Stage 1: build the static files.
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /app
@@ -25,6 +64,7 @@ RUN apk upgrade --no-cache
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+COPY --from=vm-files / /usr/share/nginx/html/vm
 USER 101
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \

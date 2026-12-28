@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'tools', 'fixtures', 'starter', 'playwright-report', 'test-results', '.claude'] },
+  { ignores: ['vm/dist', 'dist', 'node_modules', 'tools', 'fixtures', 'starter', 'playwright-report', 'test-results', '.claude'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.strict, jsxA11y.flatConfigs.strict],

@@ -239,6 +239,60 @@ Newest at the bottom of each section.
 - The Docker permission help is shown only for variants whose prerequisites
   mention Docker, so it doesn't appear in E8.1, which runs remotely.
 
+## The browser VM (issue #19, 2026-12-28)
+
+**Go.** E3.1 (Docker) runs from `init` to `destroy`, and applies again, in
+Chromium, Firefox and WebKit.
+
+- `unkernel` 0.3.0-261211-8c60aa6 (exact), kernel 7.3.8, one CPU, 2048 MiB,
+  in a worker. Worker mode needs no cross-origin isolation, so no COEP. Its
+  worker starts from a `blob:` URL, hence `worker-src 'self' blob:`.
+- The root file system is our own: `debian:trixie-slim` arm64 plus the packages
+  in `vm/debs.lock` (from snapshot.debian.org), unpacked without running their
+  maintainer scripts, as a zstd level 6 erofs image. unkernel's kernel bundle
+  supplies the initramfs and guest tools. Level 6, not 15: 45 s instead of
+  306 s to compress on two cores, for 8% more size.
+- Docker setup as in unkernel's Debian image (crun wrapper, `daemon.json`).
+  Its data root is a tmpfs, so nothing survives a reload yet.
+- `nginx:stable-alpine` comes from a read-only `docker-registry` inside the VM,
+  set as the registry mirror, so it can be pulled again after `destroy`.
+- Terraform reads providers from an unpacked filesystem mirror
+  (`~/.terraformrc`, which also turns the update check off). The lock file a
+  learner gets therefore has only the `linux_arm64` `h1:` hash.
+- The kernel's source is served under `/vm/sources/`: the kernel.org 7.3.8
+  tarball and the unkernel repository at 8c60aa6 (patches, `kw_defconfig`,
+  build scripts), plus BusyBox 1.37.0 and Alpine's patches for r32. Alpine has
+  removed the r32 binary that unkernel pins; its recipe is still in aports.
+- Licence texts for the nginx image's Alpine packages are the SPDX texts (with
+  nginx's own licence file); their copyright notices are in the linked sources.
+
+### Measurements
+
+Production container on localhost, headless browsers on a 2-core amd64 Linux
+machine, so no real network time. Browsers are those of Playwright 1.66.1.
+
+| | Chromium | Firefox | WebKit |
+| --- | --- | --- | --- |
+| Start to `docker ps` | 8.3 s | 8.1 s | 8.5 s |
+| `terraform version` | 1.5 s | 1.5 s | 1.5 s |
+| `terraform init` | 1.3 s | 1.3 s | 1.2 s |
+| `terraform plan` | 4.2 s | 4.5 s | 4.9 s |
+| `terraform apply` | 17.3 s | 20.2 s | 20.2 s |
+| `terraform destroy` | 6.3 s | 7.9 s | 7.6 s |
+| apply after destroy | 15.1 s | 18.2 s | 17.8 s |
+
+- Download: the image is 186 MB (the manifest's total); a full E3.1 run read
+  145 MB of it by range requests. The kernel adds 13.3 MB, sent uncompressed
+  (nginx doesn't gzip `application/wasm`).
+- Memory: the guest sees 2006 MiB and used about 110 to 120 MiB after the run
+  (Terraform not running). The whole headless Chromium peaked at 1.4 GB (PSS).
+- Firefox and WebKit ran in Playwright's `v1.66.1-noble` Docker image, sharing
+  the container's network, because this host lacks their system libraries.
+  Real Safari and phones were not tried.
+- Build: the VM stages take about 83 s with `--no-cache` on two cores,
+  downloads included. Two such builds gave identical files. The production
+  image grows by about 356 MB (image 186 MB, sources 170 MB).
+
 ## Tooling
 
 - TypeScript 6.0 (not 7.x: `typescript-eslint` supports `<6.1`) and ESLint 9
@@ -250,4 +304,5 @@ Newest at the bottom of each section.
 ## Not done yet / known gaps
 
 - Firefox and WebKit can't run on this host until their system libraries are
-  installed (`sudo npx playwright install-deps`); only Chromium was tested so far.
+  installed (`sudo npx playwright install-deps`); apart from the browser VM
+  test above, only Chromium was tested so far.
