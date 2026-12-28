@@ -1,0 +1,25 @@
+.vm-lab {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.vm-lab form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vm-lab input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 1rem;
+  padding: 0.4rem;
+}
+
+.vm-lab pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

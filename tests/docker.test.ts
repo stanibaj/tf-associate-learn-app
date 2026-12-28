@@ -14,8 +14,14 @@ describe('docker/security-headers.conf', () => {
 
   it('allows scripts and connections only from the app itself and our Umami', () => {
     const directives = CSP.split('; ');
-    expect(directives).toContain("script-src 'self' https://stats.stab.cloud");
-    expect(directives).toContain('connect-src https://stats.stab.cloud');
+    expect(directives).toContain("script-src 'self' 'wasm-unsafe-eval' https://stats.stab.cloud");
+    expect(directives).toContain("connect-src 'self' https://stats.stab.cloud");
+    expect(directives).toContain("worker-src 'self' blob:");
+  });
+
+  it('lets the browser VM compile WebAssembly, but never evaluate scripts', () => {
+    expect(CSP).not.toContain("'unsafe-eval'");
+    expect(CSP).not.toContain("'unsafe-inline'");
   });
 
   it('is included in every location of docker/nginx.conf', () => {

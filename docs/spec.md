@@ -4,7 +4,7 @@ Dec 21, 2026 · @Stanislav Bajer
 
 ## Overview
 
-This app is a static, single-page study tool for the HashiCorp Terraform Associate (004) exam, which tests Terraform 1.12. It gives the learner hands-on exercises to run on their own machine, then checks the work from output they paste back in. It provides no sandbox and holds no cloud credentials.
+This app is a static, single-page study tool for the HashiCorp Terraform Associate (004) exam, which tests Terraform 1.12. It gives the learner hands-on exercises to run on their own machine, then checks the work from output they paste back in. For Docker exercises the learner can instead use an optional Linux VM that runs in their own browser; nothing runs on our servers, and the VM has no network. The app holds no cloud credentials.
 
 Each exercise follows the same loop: read the task, predict what Terraform will do, run it, paste real output, answer concept questions. An exercise passes only when the pasted output proves the task was done and the answers show the topic was understood.
 
@@ -18,7 +18,7 @@ Each exercise follows the same loop: read the task, predict what Terraform will 
 
 ### Non-goals
 
-- No hosted sandbox, terminal emulator or remote execution.
+- No hosted sandbox or remote execution: nothing the learner runs, runs on our servers. (An optional Linux VM in the learner’s own browser is allowed for Docker exercises. It has no network.)
 - No user accounts, server-side storage or analytics.
 - No anti-cheating. A learner who fakes output only fools themselves.
 - No reproduction of HashiCorp’s official sample questions or other copyrighted exam-prep material. All questions are original.
@@ -254,9 +254,10 @@ The app has four screens. Each exercise is one scrolling page where steps unlock
 
 1. Header: title, objective, concepts as tags, provider switch, token with a copy button and a “New attempt” button.
 2. Prerequisites and starter files, each with a copy button, plus a one-line download-and-unpack command (bash/zsh and PowerShell) and “Download starter as zip”.
-3. Steps in order. A `predict` step locks once answered, and later steps stay hidden until it is. A `paste` step has a large monospace text area, the exact command with a copy button, and a “Check” button. The next step unlocks when all its checks pass.
-4. Concept questions after the last step, with explanations shown after each answer.
-5. Result: passed or not, predictions right out of total, and the cleanup instructions, always shown.
+3. For Docker exercises, the choice **Run in browser** or **Use my own machine**. **Run in browser** shows the download size and starts the VM only after a click; the terminal then opens beside the instructions. The choice is not offered where the VM can’t do the exercise (it needs the internet, as E8.1 does) or on phones.
+4. Steps in order. A `predict` step locks once answered, and later steps stay hidden until it is. A `paste` step has a large monospace text area, the exact command with a copy button, and a “Check” button. The next step unlocks when all its checks pass.
+5. Concept questions after the last step, with explanations shown after each answer.
+6. Result: passed or not, predictions right out of total, and the cleanup instructions, always shown.
 
 A failed check never blocks retries. The learner fixes their config, runs the command again and pastes the new output.
 
@@ -275,7 +276,7 @@ Keyboard navigation throughout, visible focus, labelled form controls, and colou
 
 ## Progress, storage and privacy
 
-Progress lives in `localStorage` under one versioned key. Pasted output is never stored: it can hold real values from state, including secrets.
+Progress lives in `localStorage` under one versioned key, and the choice of where to run (browser or own machine) under a second key. The app never stores pasted output: it can hold real values from state, including secrets. The browser VM’s disk, including its Terraform state, is kept in this browser’s storage and never sent.
 
 ### What is stored
 
@@ -300,11 +301,11 @@ interface SavedProgress {
 - Wrap every read and write in try/catch. If storage fails or is empty, start fresh without errors.
 - Offer “Export progress” (download JSON) and “Import progress” so the learner can move between browsers. Import first shows what will change per exercise and asks whether to keep current progress and add from the file (default) or replace everything. Plus “Reset all progress” with a confirmation.
 - Clear text areas when the learner leaves an exercise.
-- No network calls at runtime other than loading the app’s own static files and the analytics below: no other scripts, fonts from CDNs or error reporting. Self-host fonts or use system fonts.
+- No network calls at runtime other than loading the app’s own static files (the VM’s files among them, from our own site and only after the learner starts the VM) and the analytics below: no other scripts, fonts from CDNs or error reporting. Self-host fonts or use system fonts.
 - Analytics go to our own Umami (`https://stats.stab.cloud`), on `tf-associate.stab.cloud` only, without cookies or a visitor id. Umami’s tracker is loaded from there, as in our other apps. It sends page views (home, exercises, review or the exercise id, and the page title), page load times, the referring site’s origin, browser language and screen size, and named events if a button is given one. Every request passes a filter that drops all other fields (`filterPayload` in `src/lib/analytics.ts`). Never pasted output, answers, progress, tokens or step ids. No error tracking, visitor identification or session recording. The app works the same if analytics are blocked.
 - Say so on the home page: “Page visits and load times are measured without cookies; what you paste is never sent.”
 - Show a one-line notice above each paste box: “Output stays in your browser. State can contain secrets; don’t paste real production state.”
-- Set a Content Security Policy that allows only `'self'` and `https://stats.stab.cloud` for scripts and `connect-src https://stats.stab.cloud`, if the host supports headers. Otherwise use a `<meta>` tag.
+- Set a Content Security Policy that allows only `'self'` and `https://stats.stab.cloud` for scripts and `connect-src 'self' https://stats.stab.cloud`, plus what the browser VM needs: `'wasm-unsafe-eval'` for scripts and `worker-src 'self' blob:`. Never `'unsafe-eval'`. Set it as headers if the host supports them. Otherwise use a `<meta>` tag.
 
 ## Testing and acceptance criteria
 
@@ -329,7 +330,7 @@ For every exercise variant, record real output from Terraform 1.12 in `fixtures/
 - [ ] Pasted output is not found in `localStorage` after an exercise is completed.
 - [ ] The built site makes no network requests besides its own files (checked in the browser’s network panel).
 - [ ] Lighthouse accessibility score of 95 or more on the home and exercise pages.
-- [ ] Works in the current Chrome, Firefox and Safari, and on a 390 px wide phone screen.
+- [ ] Works in the current Chrome, Firefox and Safari, and on a 390 px wide phone screen. The browser VM is not offered on phones.
 
 ## Deployment
 
