@@ -2,7 +2,8 @@
 # Lint, typecheck and unit/content/schema tests, then the browser tests against
 # the production build, on every push and PR. The dev factory
 # (.github/workflows/dev-factory.yml) reviews a change only after this passed;
-# its agents have no browser, so the browser tests have to run here.
+# its review and merge agents run nothing themselves, so every test that counts
+# has to run here, the one of the browser VM included.
 name: ci
 
 on:
@@ -59,10 +60,41 @@ jobs:
           path: test-results
           retention-days: 7
 
+  # The real VM in a real browser, against the production container.
+  vm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        timeout-minutes: 5
+        run: npx playwright install --only-shell chromium
+      - name: Start the production container
+        run: |
+          docker build --target production --tag app .
+          docker run --detach --name app --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            --publish 127.0.0.1:8080:8080 app
+          curl --silent --show-error --fail --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/healthz
+      - run: npm run test:vm
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8080
+      - name: Upload the traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-vm
+          path: test-results
+          retention-days: 7
+
   # The one required check. always(): a failed job must fail this one, not
   # skip it (a skipped required check counts as passed).
   test:
-    needs: [unit, browser]
+    needs: [unit, browser, vm]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -71,6 +103,7 @@ jobs:
         env:
           UNIT: ${{ needs.unit.result }}
           BROWSER: ${{ needs.browser.result }}
+          VM: ${{ needs.vm.result }}
         run: |
-          echo "unit=${UNIT} browser=${BROWSER}"
-          [ "${UNIT}" = success ] && [ "${BROWSER}" = success ]
+          echo "unit=${UNIT} browser=${BROWSER} vm=${VM}"
+          [ "${UNIT}" = success ] && [ "${BROWSER}" = success ] && [ "${VM}" = success ]
