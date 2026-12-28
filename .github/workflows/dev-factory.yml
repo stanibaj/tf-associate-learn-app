@@ -11,6 +11,7 @@ jobs:
     # A label, the tests of a factory PR, or a new image of main. Never a pull request from a fork.
     if: >-
       startsWith(github.event.label.name, 'ai:re') ||
+      github.event.label.name == 'ai:plan' ||
       (github.event.workflow_run.head_repository.full_name == github.repository && (
         (github.event.workflow_run.name == 'image' && github.event.workflow_run.head_branch == 'main' &&
          github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion == 'success') ||
@@ -36,7 +37,7 @@ jobs:
               + (if .issue then {label: {name: .label.name}, sender: {login: .sender.login},
                    issue: ({number: .issue.number, state: .issue.state, labels: [.issue.labels[] | {name}]}
                            + (if .issue.pull_request then {pull_request: {}} else {} end))} else {} end)
-              + (if .workflow_run then {workflow_run: (.workflow_run | {name, event, conclusion, head_branch, head_sha,
+              + (if .workflow_run then {workflow_run: (.workflow_run | {id, name, event, conclusion, head_branch, head_sha,
                    head_repository: {full_name: .head_repository.full_name}})} else {} end))}}' "$GITHUB_EVENT_PATH" |
             curl -fsS -X POST --data @- -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/$GITHUB_REPOSITORY_OWNER/dev-factory/dispatches"
