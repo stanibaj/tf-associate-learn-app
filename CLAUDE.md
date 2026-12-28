@@ -18,6 +18,17 @@ Deployment: the homelab (`~/homelab/docs/app-onboarding.md`), app name `tf-assoc
 - Docker in this session: the user's shell may predate the docker group, so run
   Docker and Terraform-with-Docker commands via `sg docker -c '...'`.
 
+## Dev factory
+
+Issues labelled `ai:ready` are worked on by agents (`stanibaj/dev-factory`). Their
+sandbox has internet access, Docker, a browser and the npm registry, but no Terraform
+and no accounts:
+
+- `docs/spec.md` is this repo's SPEC.md. It belongs to the owner.
+- Run `npm run lint && npm test && npm run build`, and the browser tests of what you changed.
+- Record fixtures only from a real Terraform run, never by hand. If you can't do that
+  run, stop and say which one is missing.
+
 ## Project skills (`.claude/skills/`, pinned in SOURCES.md)
 
 | Skill | Use it when |

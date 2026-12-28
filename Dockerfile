@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Production image for tf-associate: a static Vite build served by unprivileged
 # nginx on port 8080 (UID 101). No environment variables, no secrets, no
-# build args. Built and pushed to Harbor by .github/workflows/image.yml.
+# required build args (GIT_SHA only fills /version). Built and pushed to Harbor by .github/workflows/image.yml.
 
 # Stage 1: build the static files.
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
@@ -10,6 +10,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
+# Served at /version, so a deployment can be told apart from the one before it.
+ARG GIT_SHA=unknown
+RUN printf '{"commit":"%s"}\n' "$GIT_SHA" > dist/version.json
 
 # Stage 2: serve them. The image's nginx runs as UID 101 and keeps its pid and
 # temp files in /tmp, so the container can run with a read-only root
