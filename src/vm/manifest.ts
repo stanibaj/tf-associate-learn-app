@@ -11,10 +11,19 @@ export interface VmManifest {
   licenses: string;
 }
 
-export async function loadManifest(): Promise<VmManifest> {
-  // Our own static file: the one request the app makes itself, and only after Start.
+export const vmFileUrl = (name: string) => new URL(`/vm/${name}`, location.origin).href;
+
+/** Our own static files: the requests the app makes itself, and only after Start. */
+async function get(name: string, method: 'GET' | 'HEAD'): Promise<Response> {
   // eslint-disable-next-line no-restricted-globals
-  const res = await fetch('/vm/manifest.json');
-  if (!res.ok) throw new Error(`/vm/manifest.json: HTTP ${res.status}. Are the VM files built (npm run vm:build)?`);
-  return (await res.json()) as VmManifest;
+  const res = await fetch(vmFileUrl(name), { method, cache: 'no-cache' });
+  if (!res.ok) throw new Error(`/vm/${name}: HTTP ${res.status}`);
+  return res;
+}
+
+/** The manifest, once the disk image it names is there too. */
+export async function loadManifest(): Promise<VmManifest> {
+  const manifest = (await (await get('manifest.json', 'GET')).json()) as VmManifest;
+  await get(manifest.rootfs.name, 'HEAD');
+  return manifest;
 }

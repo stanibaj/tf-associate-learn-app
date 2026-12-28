@@ -1,40 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
-import type { Exercise } from '../src/content/types';
-import { runChecks } from '../src/engine/checks';
-import { applyToken } from '../src/engine/token';
-
-const root = join(import.meta.dirname, '..');
-const read = (path: string) => readFileSync(join(root, path), 'utf8');
-const TOKEN = 'tfx-vm001';
-const DIR = '/home/user/tf-practice/E3.1';
-
-const catalogue = () => JSON.parse(read('e2e/.generated/catalogue.json')) as Exercise[];
-
-/** The E3.1 Docker paste checks, by step id. */
-function pasteChecks(id: string, output: string) {
-  const step = catalogue().find((e) => e.id === 'E3.1')?.variants.docker?.steps.find((s) => s.kind === 'paste' && s.id === id);
-  if (step?.kind !== 'paste') throw new Error(`no paste step ${id}`);
-  return runChecks(output, step.checks, { token: TOKEN, format: step.format });
-}
-
-/** Runs a command in the VM, expects exit 0, and records how long it took. */
-async function run(page: Page, times: Record<string, number>, name: string, command: string, input?: string) {
-  const r = await page.evaluate(
-    ({ command, input, cwd }) => window.vmLab?.run(command, { cwd, ...(input !== undefined && { input }) }),
-    { command, input, cwd: DIR },
-  );
-  if (!r) throw new Error('the VM is not running');
-  times[name] = Math.round(r.ms);
-  console.log(`${name}: ${(r.ms / 1000).toFixed(1)} s`);
-  expect(r.exitCode, `${command}\n${r.stdout}\n${r.stderr}`).toBe(0);
-  return r.stdout;
-}
-
-function expectPass(id: string, output: string) {
-  for (const result of pasteChecks(id, output)) expect(result.status, `${id}: ${result.message}\n${output}`).toBe('pass');
-}
+import { expect, test } from '@playwright/test';
+import { expectPass, run, startVm, writeE31 } from './helpers';
 
 test('E3.1 (Docker) runs in the browser VM', async ({ page, context, baseURL, request }) => {
   const origin = new URL(baseURL ?? '').origin;
@@ -43,7 +8,8 @@ test('E3.1 (Docker) runs in the browser VM', async ({ page, context, baseURL, re
   let downloaded = 0;
   context.on('request', (r) => requests.push(r.url()));
   context.on('response', (r) => {
-    if (new URL(r.url()).pathname.startsWith('/vm/')) downloaded += Number(r.headers()['content-length'] ?? 0);
+    // Not the HEAD that asks whether the image is there.
+    if (r.request().method() === 'GET' && new URL(r.url()).pathname.startsWith('/vm/')) downloaded += Number(r.headers()['content-length'] ?? 0);
   });
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
   page.on('pageerror', (e) => problems.push(e.message));
@@ -55,12 +21,15 @@ test('E3.1 (Docker) runs in the browser VM', async ({ page, context, baseURL, re
   expect(forVm(), 'nothing for the VM before Start').toEqual([]);
   expect(requests.filter((u) => u.endsWith('.wasm'))).toEqual([]);
 
-  const clicked = Date.now();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('status')).toHaveText(/^Ready|^Failed/, { timeout: 240_000 });
-  await expect(page.getByRole('status'), (await page.getByRole('alert').allTextContents()).join()).toHaveText(/^Ready/);
-  const times: Record<string, number> = { 'Start to docker ps': Date.now() - clicked };
-  console.log(await page.getByRole('status').textContent());
+  await page.evaluate(() => {
+    const vm = window.vmLab;
+    vm?.subscribe(() => {
+      const state = vm.getState();
+      if (state.phase === 'downloading') document.body.dataset.downloaded = String(Math.max(state.loadedBytes, Number(document.body.dataset.downloaded ?? 0)));
+    });
+  });
+  const times: Record<string, number> = { 'Start to docker ps': await startVm(page) };
+  expect(Number(await page.locator('body').getAttribute('data-downloaded')), 'download progress').toBeGreaterThan(1_000_000);
   expect(times['Start to docker ps']).toBeLessThan(180_000);
 
   // Through the page's own command box too.
@@ -68,14 +37,7 @@ test('E3.1 (Docker) runs in the browser VM', async ({ page, context, baseURL, re
   await page.getByRole('button', { name: 'Run' }).click();
   await expect(page.getByRole('log')).toContainText(/CONTAINER ID[\s\S]*user\n\[exit 0/, { timeout: 60_000 });
 
-  await page.evaluate((dir) => window.vmLab?.run(`mkdir -p ${dir}`), DIR);
-  const files: Record<string, string> = {
-    'terraform.tf': read('starter/E3.1/docker/terraform.tf'),
-    'main.tf': `${read('starter/E3.1/docker/main.tf')}\n${read('fixtures/E3.1/docker/solution/container.tf')}`,
-  };
-  for (const [name, content] of Object.entries(files)) {
-    await run(page, times, `write ${name}`, `cat > ${name}`, applyToken(content, TOKEN));
-  }
+  await writeE31(page, times);
 
   expect(await run(page, times, 'terraform version', 'terraform version')).toContain('Terraform v1.12.2');
   await run(page, times, 'which editors', 'command -v nano vi');
@@ -87,7 +49,7 @@ test('E3.1 (Docker) runs in the browser VM', async ({ page, context, baseURL, re
   expectPass('show', await run(page, times, 'terraform show', 'terraform show -json'));
 
   const nginx = await page.evaluate(async () => {
-    const res = await window.vmLab?.fetch('http://localhost:8080/');
+    const res = await window.vmLab?.fetch(8080);
     return { status: res?.status, body: (await res?.text()) ?? '' };
   });
   expect(nginx.status).toBe(200);

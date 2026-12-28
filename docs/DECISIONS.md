@@ -257,7 +257,7 @@ Chromium, Firefox and WebKit.
   supplies the initramfs and guest tools. Level 6, not 15: 45 s instead of
   306 s to compress on two cores, for 8% more size.
 - Docker setup as in unkernel's Debian image (crun wrapper, `daemon.json`).
-  Its data root is a tmpfs, so nothing survives a reload yet.
+  Its data root is on the data disk (below).
 - `nginx:stable-alpine` comes from a read-only `docker-registry` inside the VM,
   set as the registry mirror, so it can be pulled again after `destroy`.
 - Terraform reads providers from an unpacked filesystem mirror
@@ -296,6 +296,49 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
 - Build: the VM stages take about 83 s with `--no-cache` on two cores,
   downloads included. Two such builds gave identical files. The production
   image grows by about 356 MB (image 186 MB, sources 170 MB).
+
+## Keeping the VM's work (issue #20, 2026-12-28)
+
+- **What is on the disk.** unkernel's data disk (an ext4 file system of up to
+  4 GiB, kept block by block in IndexedDB database `kwdisk:tf-associate-v1`;
+  only written blocks take space) holds `~/tf-practice`, Docker's data
+  directory (images, containers, volumes, networks) and a version number. The
+  rest of the system comes from the served image at every start: the image no
+  longer has `/usr/lib/kw-distro`, which would make unkernel keep every root
+  file system change on the disk. So files elsewhere, such as in the home
+  folder outside `tf-practice`, are lost on reload.
+- **IndexedDB, not OPFS.** It is unkernel's default, and each flush is one
+  transaction, so the disk is always as it was after some complete flush.
+- **What is flushed, and when.** A guest `sync` returns once IndexedDB has
+  committed (unkernel uses strict durability). `practice-save` runs it after
+  every `run()`, before `stop()` and before each prompt of an interactive shell.
+  It first runs `docker inspect` on all containers: `docker stop` returns before
+  Docker has written that the container stopped, and inspect waits for the same
+  lock. Without that a stopped container came back after a quick reload. Writes
+  by programs still running are flushed within about a second (ext4 `commit=1`).
+- **How containers are restored.** Before `dockerd` starts, `practice-boot`
+  lists the containers whose `config.v2.json` says they are running, then
+  `docker start`s those. Stopped and removed ones are not on the list. The list
+  is kept on the disk until done, in case that start is cut off. No restart
+  policy, which would show in plans. This reads Docker's internal file format:
+  check it (`npm run test:vm` does) when Docker is upgraded.
+- **Disk version.** `vm/rootfs/etc/practice-disk-version` (now 1) is written to
+  a new disk. Raise it when a new image can't use old contents: the VM then
+  fails with `disk-unusable` and the disk is kept until `deleteDisk()`.
+- **One owner.** The page takes the Web Lock `tf-associate-vm-disk` before it
+  touches the disk, and waits 3 s for a reloading page to let go of it.
+- **Storage.** After one E3.1 apply, Chromium's `navigator.storage.estimate()`
+  says 57 MiB (the disk's file system reports 70 MiB used). A new disk needs
+  500 MiB free, to leave room for later exercises.
+- **Start time with an existing disk**, click to ready, headless Chromium on a
+  2-core amd64 machine against the production container: 5.1 to 7.8 s, and
+  7.8 s after quitting and relaunching the browser with its profile on disk.
+  A new disk takes about 6 s. Firefox, WebKit and Safari were not tried.
+- **API** (`src/vm/types.ts`): `getPracticeVm()` gives one VM per tab. The state
+  machine (`controller.ts`) is separate from the browser parts (`machine.ts`),
+  and `createFakeVm()` runs the same one without a VM. `vm-error` is a seventh
+  failure reason, for what the others don't cover. unkernel's progress covers
+  the kernel download; the disk image is read in ranges during boot.
 
 ## Tooling
 

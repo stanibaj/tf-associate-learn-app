@@ -23,8 +23,11 @@ against the production build).
 ```sh
 npm run vm:build     # needs Docker; exports the VM files to vm/dist (not in git)
 npm run dev          # then http://localhost:5173/vm-lab.html
-npm run test:vm      # completes E3.1 inside the VM; honours E2E_BASE_URL
+npm run test:vm      # E3.1 inside the VM, and what survives a reload; honours E2E_BASE_URL
 ```
+
+Files in `~/tf-practice`, Terraform state and containers are kept in the
+browser's storage (docs/DECISIONS.md). The API is `src/vm/types.ts`.
 
 `vm/` and the `vm-*` stages of the `Dockerfile` build the root file system
 from checksummed downloads (`vm/downloads.lock`, `vm/debs.lock`; regenerate

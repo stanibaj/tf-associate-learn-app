@@ -1,0 +1,11 @@
+#!/bin/sh
+# Puts everything finished so far on the data disk; returns once the browser has
+# it. The page runs it after each command, and an interactive shell before each
+# prompt.
+#
+# "docker stop" returns before Docker has written that the container stopped.
+# Docker writes it under the container's lock, which "docker inspect" takes too.
+ids=$(timeout 10 docker ps -aq 2>/dev/null)
+# shellcheck disable=SC2086 # one argument per container
+[ -z "$ids" ] || timeout 10 docker inspect $ids >/dev/null 2>&1
+exec sync
