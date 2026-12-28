@@ -43,7 +43,8 @@ test('E3.1 (Docker) runs in the browser VM', async ({ page, context, baseURL, re
   let downloaded = 0;
   context.on('request', (r) => requests.push(r.url()));
   context.on('response', (r) => {
-    if (new URL(r.url()).pathname.startsWith('/vm/')) downloaded += Number(r.headers()['content-length'] ?? 0);
+    // Not the HEAD that asks whether the image is there.
+    if (r.request().method() === 'GET' && new URL(r.url()).pathname.startsWith('/vm/')) downloaded += Number(r.headers()['content-length'] ?? 0);
   });
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
   page.on('pageerror', (e) => problems.push(e.message));
@@ -55,12 +56,20 @@ test('E3.1 (Docker) runs in the browser VM', async ({ page, context, baseURL, re
   expect(forVm(), 'nothing for the VM before Start').toEqual([]);
   expect(requests.filter((u) => u.endsWith('.wasm'))).toEqual([]);
 
+  await page.evaluate(() => {
+    const vm = window.vmLab;
+    vm?.subscribe(() => {
+      const state = vm.getState();
+      if (state.phase === 'downloading') document.body.dataset.downloaded = String(Math.max(state.loadedBytes, Number(document.body.dataset.downloaded ?? 0)));
+    });
+  });
   const clicked = Date.now();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('status')).toHaveText(/^Ready|^Failed/, { timeout: 240_000 });
   await expect(page.getByRole('status'), (await page.getByRole('alert').allTextContents()).join()).toHaveText(/^Ready/);
   const times: Record<string, number> = { 'Start to docker ps': Date.now() - clicked };
   console.log(await page.getByRole('status').textContent());
+  expect(Number(await page.locator('body').getAttribute('data-downloaded')), 'download progress').toBeGreaterThan(1_000_000);
   expect(times['Start to docker ps']).toBeLessThan(180_000);
 
   // Through the page's own command box too.
@@ -87,7 +96,7 @@ test('E3.1 (Docker) runs in the browser VM', async ({ page, context, baseURL, re
   expectPass('show', await run(page, times, 'terraform show', 'terraform show -json'));
 
   const nginx = await page.evaluate(async () => {
-    const res = await window.vmLab?.fetch('http://localhost:8080/');
+    const res = await window.vmLab?.fetch(8080);
     return { status: res?.status, body: (await res?.text()) ?? '' };
   });
   expect(nginx.status).toBe(200);

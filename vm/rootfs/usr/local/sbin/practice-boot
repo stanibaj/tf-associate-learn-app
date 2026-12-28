@@ -1,0 +1,66 @@
+#!/bin/bash
+# Run once per start by kw-init. Puts the learner's files and Docker's data on
+# the data disk (/data, kept in the browser), starts Docker, and starts the
+# containers that were running when the VM went down. The result goes to
+# /run/practice-boot, which the page reads: "ready", or a failure and why.
+export LC_ALL=C
+list=/data/restart
+
+status() {
+	echo "$*" >/run/practice-boot.tmp && mv /run/practice-boot.tmp /run/practice-boot
+}
+fail() {
+	status "$@"
+	exit 1
+}
+
+# The version of what is on the disk. Raise etc/practice-disk-version when a
+# new image can't use the old contents. The disk is never deleted here.
+want=$(cat /etc/practice-disk-version)
+mountpoint -q /data || fail "disk-unusable its file system cannot be mounted"
+if [ -e /data/version ]; then
+	have=$(cat /data/version)
+	[ "$have" = "$want" ] || fail "disk-unusable it has version '$have', and this VM needs version $want"
+elif [ -e /data/docker ] || [ -e /data/tf-practice ]; then
+	fail "disk-unusable its version is missing"
+else
+	echo "$want" >/data/version.tmp && mv /data/version.tmp /data/version && sync ||
+		fail "disk-unusable it cannot be written"
+fi
+
+# Both, or containers would be lost while Terraform state still lists them.
+mkdir -p /data/docker /data/tf-practice /home/user/tf-practice &&
+	chmod 710 /data/docker &&
+	chown 1000:1000 /data/tf-practice /home/user/tf-practice &&
+	mount --bind /data/docker /var/lib/docker &&
+	mount --bind /data/tf-practice /home/user/tf-practice ||
+	fail "disk-unusable its folders cannot be mounted"
+
+# Read before dockerd starts: it marks every container as exited. A stopped or
+# removed container isn't recorded as running, so it stays as the learner left
+# it. The list stays on disk until done, in case this start is cut off too.
+# No restart policy: it would show up in the learner's plans.
+{
+	cat "$list" 2>/dev/null
+	for config in /var/lib/docker/containers/*/config.v2.json; do
+		grep -qs '"State":{"Running":true' "$config" && basename "${config%/config.v2.json}"
+	done
+} | sort -u >"$list.tmp"
+mv "$list.tmp" "$list" && sync
+
+dockerd </dev/null >/var/log/docker.log 2>&1 &
+dockerd=$!
+until docker info >/dev/null 2>&1; do
+	kill -0 "$dockerd" 2>/dev/null || fail "disk-unusable Docker cannot start with its data (see /var/log/docker.log)"
+	sleep 0.5
+done
+
+# Twice: a container can depend on another that comes later in the list.
+for _ in 1 2; do
+	while read -r id; do
+		docker start "$id" >/dev/null 2>>/var/log/docker.log || true
+	done <"$list"
+done
+rm -f "$list"
+sync
+status ready

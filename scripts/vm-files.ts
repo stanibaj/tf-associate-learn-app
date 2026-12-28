@@ -54,3 +54,26 @@ export function vmFiles(): Plugin {
     },
   };
 }
+
+/**
+ * "virtual:unkernel-url" is the URL of unkernel's JavaScript. A browser may
+ * remember a failed import() of a URL until the page is reloaded, so a retry
+ * needs that URL to add a query to (src/vm/machine.ts).
+ */
+export function unkernelUrl(): Plugin {
+  const id = 'virtual:unkernel-url';
+  let build = false;
+  return {
+    name: 'unkernel-url',
+    configResolved(config) {
+      build = config.command === 'build';
+    },
+    resolveId: (source) => (source === id ? `\0${id}` : undefined),
+    load(loaded) {
+      if (loaded !== `\0${id}`) return undefined;
+      if (!build) return "export default '/@id/unkernel';";
+      const chunk = this.emitFile({ type: 'chunk', id: 'unkernel', preserveSignature: 'allow-extension' });
+      return `export default import.meta.ROLLUP_FILE_URL_${chunk};`;
+    },
+  };
+}

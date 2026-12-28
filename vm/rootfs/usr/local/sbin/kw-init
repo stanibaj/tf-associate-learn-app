@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # PID 1 of the practice VM. Adapted from unkernel's Debian kw-init
 # (Copyright (C) 2026 Pooya Parsa): the kw layer (from unkernel's kernel bundle)
-# sets up the mounts, then this starts Docker and the image mirror, and keeps
+# sets up the mounts, then this starts the image mirror and practice-boot, and keeps
 # "kwtty serve", which runs the programs the page starts.
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 [ $$ = 1 ] || { echo "kw-init: not PID 1" >&2; exit 1; }
@@ -11,11 +11,11 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 export HOME=/root
 cd /root
 
-# overlay2 needs its upper directories outside the root overlay.
-mount -t tmpfs -o mode=710 kw-docker /var/lib/docker
 # Holds nginx:stable-alpine, so it can be pulled again after terraform destroy.
 docker-registry serve /etc/docker-registry/config.yml </dev/null >/var/log/registry.log 2>&1 &
-dockerd </dev/null >/var/log/docker.log 2>&1 &
+# The data disk, Docker and the learner's containers. In the background: the
+# page reads its result through kwtty, started below.
+/usr/local/sbin/practice-boot </dev/null >/var/log/practice-boot.log 2>&1 &
 
 while :; do
 	/usr/bin/kwbox tty serve </dev/null &

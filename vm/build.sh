@@ -15,7 +15,7 @@ for deb in "$dl"/debs/*.deb; do
 done
 
 cp -a /src/rootfs/. "$r/"
-chmod 755 "$r/usr/local/sbin/kw-init" "$r/usr/local/libexec/kw-docker-runtime"
+chmod 755 "$r/usr/local/sbin/kw-init" "$r/usr/local/sbin/practice-boot" "$r/usr/local/bin/practice-save" "$r/usr/local/libexec/kw-docker-runtime"
 
 # What the skipped maintainer scripts (update-alternatives) would have linked.
 ln -sf vim.tiny "$r/usr/bin/vi"
