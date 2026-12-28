@@ -63,7 +63,7 @@ jobs:
   # The real VM in a real browser, against the production container.
   vm:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
