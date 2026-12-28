@@ -382,6 +382,29 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
 - **Fake VM.** Only a build with `VITE_VM_FAKE=1` (Playwright's web server) has
   it, and there only a test that sets `window.__vmFake` gets it.
 
+## Insert, terminal output and preview (issue #22, 2026-12-28)
+
+- **Marks.** The page gives the VM's shell a `PROMPT_COMMAND` that prints OSC
+  133 marks (`src/lib/terminalCapture.ts`), so the image is unchanged. The
+  command's text comes from `history`, so `HISTCONTROL` and `HISTIGNORE` are
+  emptied in that shell: repeated commands and ones starting with a space are
+  kept in history. A learner who replaces `PROMPT_COMMAND` loses the two
+  features in that shell until a new one.
+- **Output** is what the data stream holds between the marks, so it includes a
+  question and the typed answer. Colour and other escape codes are removed. Over
+  1,000,000 characters it is dropped and the box isn't filled. Only the last
+  command's is kept, in memory.
+- **Insert** clears the line first (Ctrl+E, Ctrl+U), so half-typed text doesn't
+  become part of the command. It refuses control characters, line breaks
+  included. It is on the command of each "Run and paste" step; commands named in
+  the prose of a step are typed by hand.
+- **Preview** (`src/lib/preview.ts`): a dialog with an `<iframe sandbox="">` and
+  `srcdoc`. Scripts, styles, `<link>`, `<meta>`, frames and every URL except
+  `data:` images are removed first, and the document gets `default-src 'none'`.
+  So pictures and styles from the container don't show. Redirects aren't
+  followed. The first 1 MB of a page is shown; no answer within 20 s counts as
+  none.
+
 ## Tooling
 
 - TypeScript 6.0 (not 7.x: `typescript-eslint` supports `<6.1`) and ESLint 9

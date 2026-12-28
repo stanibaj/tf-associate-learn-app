@@ -4,19 +4,21 @@ import { OBJECTIVES, type Exercise, type Provider, type Question, type Step, typ
 import { allChecksPass, applyToken, newToken, parsePlanSummary, runChecks, type CheckResult } from '../engine';
 import { downloadBlob, zipFiles } from '../lib/download';
 import { exerciseComplete, visibleStepCount } from '../lib/flow';
-import { InlineMarkdown, Markdown } from '../lib/markdown';
+import { InlineMarkdown, LocalLinks, Markdown } from '../lib/markdown';
+import { previewTarget } from '../lib/preview';
 import { describeAnswer, describeCorrect, formatPlanCounts, type Answer } from '../lib/questions';
 import { href } from '../lib/router';
 import { PROVIDER_LABEL, SIGIL, exerciseStatus, providersOf } from '../lib/status';
 import { vmEnabled } from '../lib/vmFlag';
 import type { ExerciseProgress, SavedProgress } from '../storage/progress';
-import { BrowserVm, RunChoice, useRunIn } from './BrowserVm';
+import { BrowserVm, RunChoice, useRunIn, useTerminalSession } from './BrowserVm';
 import { CodeBlock } from './CodeBlock';
 import { CopyButton } from './CopyButton';
 import { DocLinks } from './DocLinks';
 import { DockerHelp } from './DockerHelp';
 import { FolderSetup } from './FolderSetup';
 import { PasteStep } from './PasteStep';
+import { Preview, type PreviewTarget } from './Preview';
 import { useProgress } from './ProgressContext';
 import { ProgressPanel, StepNav, type StepNavItem } from './ProgressPanel';
 import { courseOutline } from '../lib/outline';
@@ -199,6 +201,16 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
   const vmOffered = vmEnabled && !!variant?.vm;
   const run = useRunIn(vmOffered);
   const starter = useMemo(() => ({ exerciseId: ex.id, token, files }), [ex.id, token, files]);
+  const terminal = useTerminalSession(run, starter);
+  const previewPorts = variant?.vm?.previewPorts ?? [];
+  const [preview, setPreview] = useState<PreviewTarget | null>(null);
+  // In the VM, a link to localhost would open the learner's own machine instead.
+  const localLink = run.inBrowser
+    ? (url: string) => {
+        const target = previewTarget(url, previewPorts);
+        return target && (() => setPreview(target));
+      }
+    : undefined;
   const zipName = `${ex.id}-${provider}-${token}.zip`;
   const download = () => downloadBlob(zipName, new Blob([zipFiles(files) as BlobPart], { type: 'application/zip' }));
 
@@ -256,7 +268,8 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
   };
 
   return (
-    <>
+    <LocalLinks.Provider value={localLink}>
+      {preview && run.inBrowser && <Preview key={`${preview.port}${preview.path}`} target={preview} onClose={() => setPreview(null)} />}
       {navSlot && createPortal(<StepNav items={navItems} exerciseId={ex.id} />, navSlot)}
       {variant && (
         <section aria-labelledby="setup-h">
@@ -264,7 +277,7 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
           {vmOffered && (
             <>
               <RunChoice run={run} />
-              <BrowserVm run={run} starter={starter} dockSlot={dockSlot} />
+              <BrowserVm run={run} starter={starter} dockSlot={dockSlot} terminal={terminal} previewPorts={previewPorts} onPreview={(port) => setPreview({ port, path: '/' })} />
             </>
           )}
           {!run.inBrowser && (
@@ -379,7 +392,7 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
           </p>
         )}
       </section>
-    </>
+    </LocalLinks.Provider>
   );
 
   function renderStep(step: Step) {
@@ -427,6 +440,7 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
               passedEarlier={done}
               onText={(t) => setTexts((x) => ({ ...x, [step.id]: t }))}
               onCheck={() => check(step)}
+              terminal={terminal.session}
             />
           ),
         };

@@ -51,6 +51,8 @@ export interface ShellOptions {
   cols?: number;
   rows?: number;
   cwd?: string;
+  /** Marks where commands start and end in the output (lib/terminalCapture.ts). */
+  markCommands?: boolean;
 }
 
 export interface Shell {

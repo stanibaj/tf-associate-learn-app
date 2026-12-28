@@ -11,6 +11,9 @@ interface Seen {
   __vmRuns: string[];
   __csp: string[];
   __vmFake?: { fail?: string };
+  /** What the fake VM's port 8080 serves; unset: nothing answers. */
+  __served?: string;
+  __pwned?: boolean;
 }
 
 /** Changes how the fake VM's next start goes. */
@@ -27,6 +30,8 @@ async function setUp(page: Page, { fake = true, provider = 'docker' } = {}) {
   await page.route('**/vm/manifest.json', (route) => route.fulfill({ json: { rootfs: { name: 'rootfs.erofs', size: 1 }, totalBytes: 186019840, sources: [], licenses: 'licenses.txt' } }));
   await page.addInitScript(
     ({ token, fake, provider }) => {
+      // Not in the preview's sandboxed frame, which has no storage.
+      if (window !== window.top) return;
       const w = window as unknown as Record<string, unknown> & Seen;
       w.__csp = [];
       document.addEventListener('securitypolicyviolation', (e) => w.__csp.push(`${e.violatedDirective} ${e.sample}`));
@@ -39,7 +44,12 @@ async function setUp(page: Page, { fake = true, provider = 'docker' } = {}) {
             if (command === 'hello') return { stdout: 'world\n' };
             // 16-colour, 256-colour and true colour: each is styled another way.
             if (command === 'colors') return { stdout: '\x1b[31mred\x1b[0m \x1b[1;38;5;208morange\x1b[0m \x1b[38;2;10;200;30;48;2;1;2;3mtrue\x1b[0m\n' };
+            if (command === 'terraform plan -no-color') return { stdout: 'Plan: 2 to add, 0 to change, 0 to destroy.\n' };
             return {};
+          },
+          fetch() {
+            if (w.__served === undefined) throw new TypeError('connection refused');
+            return new Response(w.__served, { headers: { 'content-type': 'text/html' } });
           },
         } as Seen['__vmFake'];
       }
@@ -292,6 +302,151 @@ test.describe('on a wide screen', () => {
     await choose(page, 'Run in browser');
     await expect(page.getByText("The VM's files are missing")).toBeVisible();
     await expect(prerequisites(page)).toBeVisible();
+  });
+});
+
+test.describe('issue 22: Insert, terminal output and preview', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) < 1024, 'the VM needs a wide window');
+
+  const PLAN = 'terraform plan -no-color';
+  const box = (page: Page, command = PLAN) => page.getByLabel(`Paste the output of ${command}`);
+  const insert = (page: Page, command = PLAN) => page.getByRole('button', { name: `Insert command into the terminal: ${command}` });
+  const outputButton = (page: Page, command = PLAN) => page.getByRole('button', { name: `Use terminal output for ${command}` });
+  const preview = (page: Page) => page.getByRole('dialog', { name: 'Preview' });
+  const serve = (page: Page, html: string) => page.evaluate((html) => void ((window as unknown as Seen).__served = html), html);
+  const type = async (page: Page, line: string) => {
+    await input(page).focus();
+    await page.keyboard.type(`${line}\n`);
+  };
+
+  async function begin(page: Page, stepsPassed: string[] = []) {
+    await setUp(page);
+    await page.addInitScript(
+      ({ token, stepsPassed }) => {
+        if (window !== window.top) return;
+        const attempt = { provider: 'docker', token, status: 'in-progress', stepsPassed, predictions: { 'predict-plan': { answer: { add: 2, change: 0, destroy: 0 }, correct: true } }, conceptCorrect: 0 };
+        localStorage.setItem('tf-associate:progress:v1', JSON.stringify({ version: 1, defaultProvider: 'docker', exercises: { 'E3.1': attempt } }));
+      },
+      { token: TOKEN, stepsPassed },
+    );
+    await open(page);
+  }
+
+  test('Insert types the command without Enter, and not into a running program', async ({ page }) => {
+    await begin(page);
+    await expect(insert(page)).toHaveCount(0);
+    await startVm(page);
+    const before = await runs(page);
+
+    await input(page).focus();
+    await page.keyboard.type('half-typed');
+    await insert(page).press('Enter');
+    await expect(input(page)).toBeFocused();
+    await expect(screen(page)).toContainText(`E3.1$ ${PLAN}`);
+    await expect(screen(page)).not.toContainText('half-typed');
+    expect(await runs(page)).toEqual(before);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => runs(page)).toEqual([...before, PLAN]);
+    await page.keyboard.press('Control+m');
+    await expect(insert(page)).toBeFocused();
+
+    await type(page, 'wait');
+    await insert(page).click();
+    await expect(page.getByText('A program is running in the terminal, so nothing was typed.')).toBeVisible();
+    await input(page).focus();
+    await page.keyboard.press('Control+c');
+    await expect(page.getByText('A program is running')).toHaveCount(0);
+    expect(await runs(page)).toEqual([...before, PLAN]);
+  });
+
+  test('Use terminal output fills the box, asks before replacing, and names another command', async ({ page }) => {
+    await begin(page);
+    await startVm(page);
+    await expect(outputButton(page)).toBeDisabled();
+    await expect(outputButton(page)).toHaveAccessibleDescription('No command has finished in the terminal yet.');
+
+    await type(page, 'hello');
+    await expect(outputButton(page)).toHaveAccessibleDescription(/Last finished command: hello\. It isn’t this step’s command/);
+    await outputButton(page).press('Enter');
+    await expect(box(page)).toHaveValue('world\n');
+    await expect(page.getByRole('status').filter({ hasText: 'The box now has the output of “hello”. That is not this step’s command.' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Check results' })).toHaveCount(0);
+
+    await type(page, PLAN);
+    await expect(outputButton(page)).toHaveAccessibleDescription(`Last finished command: ${PLAN}`);
+    let asked = '';
+    page.once('dialog', (dialog) => {
+      asked = dialog.message();
+      void dialog.dismiss();
+    });
+    await outputButton(page).click();
+    expect(asked).toBe('Replace the text that is already in the box?');
+    await expect(box(page)).toHaveValue('world\n');
+    page.once('dialog', (dialog) => void dialog.accept());
+    await outputButton(page).click();
+    await expect(box(page)).toHaveValue('Plan: 2 to add, 0 to change, 0 to destroy.\n');
+    await expect(page.getByText('not this step’s command')).toHaveCount(0);
+
+    await type(page, 'silent');
+    await outputButton(page).click();
+    await expect(page.getByText('“silent” printed nothing, so the box was not filled.')).toBeVisible();
+    await expect(box(page)).toHaveValue('Plan: 2 to add, 0 to change, 0 to destroy.\n');
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('2 to add,');
+  });
+
+  test('the preview runs no script, loads nothing from elsewhere, and says when nothing answers', async ({ page, context, baseURL }) => {
+    const problems: string[] = [];
+    const elsewhere: string[] = [];
+    page.on('pageerror', (e) => problems.push(e.message));
+    context.on('request', (r) => {
+      if (new URL(r.url()).origin !== new URL(baseURL ?? '').origin) elsewhere.push(r.url());
+    });
+    await context.route(/evil\.test/, (route) => route.abort());
+    await begin(page, ['plan']);
+    await startVm(page);
+    const open8080 = terminal(page).getByRole('button', { name: 'Open preview' });
+
+    await open8080.press('Enter');
+    await expect(preview(page).getByRole('status')).toHaveText(/Nothing answered on port 8080\. Run “docker ps”/);
+
+    await serve(
+      page,
+      `<html><head><meta http-equiv="refresh" content="0;url=https://evil.test/refresh"><link rel="preconnect" href="https://evil.test"><style>h1{color:red}</style></head>
+       <body><h1 style="color:red">Welcome</h1><img src="https://evil.test/pixel.png"><img src="/favicon.svg?preview"><a href="https://evil.test/link">a link</a>
+       <img src="x" onerror="parent.__pwned = true"><script>parent.__pwned = true; document.body.append('script ran'); fetch('https://evil.test/fetch')</script></body></html>`,
+    );
+    const own: string[] = [];
+    page.on('request', (r) => own.push(r.url()));
+    await preview(page).getByRole('button', { name: 'Refresh' }).click();
+    await expect(preview(page).getByRole('status')).toHaveText(/^HTTP 200/);
+    await expect(preview(page)).toContainText('http://localhost:8080/');
+    const iframe = preview(page).locator('iframe');
+    await expect(iframe).toHaveAttribute('sandbox', '');
+    const inside = iframe.contentFrame();
+    await expect(inside.getByRole('heading', { name: 'Welcome' })).toBeVisible();
+    await inside.getByText('a link').click();
+    await page.waitForLoadState('networkidle');
+    await expect(inside.getByText('script ran')).toHaveCount(0);
+    await expect(inside.getByRole('heading', { name: 'Welcome' })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as Seen).__pwned)).toBeUndefined();
+    expect(elsewhere).toEqual([]);
+    expect(own.filter((url) => url.includes('favicon'))).toEqual([]);
+    expect(await csp(page)).toEqual([]);
+    expect(problems).toEqual([]);
+
+    await preview(page).getByRole('button', { name: 'Close' }).press('Enter');
+    await expect(preview(page)).toHaveCount(0);
+    await expect(open8080).toBeFocused();
+
+    // The link in the instructions opens the same preview in browser mode, and is a link otherwise.
+    await page.getByRole('button', { name: 'Open preview of http://localhost:8080' }).click();
+    await expect(preview(page).getByRole('status')).toHaveText(/^HTTP 200/);
+    await page.keyboard.press('Escape');
+    await expect(preview(page)).toHaveCount(0);
+    await choose(page, 'Use my own machine');
+    await expect(page.getByRole('link', { name: 'http://localhost:8080' })).toBeVisible();
+    await expect(outputButton(page)).toHaveCount(0);
+    await expect(insert(page)).toHaveCount(0);
   });
 });
 

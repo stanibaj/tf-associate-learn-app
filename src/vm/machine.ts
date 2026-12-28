@@ -9,6 +9,7 @@
  */
 import type { KernelHandle, Pty } from 'unkernel';
 import url from 'virtual:unkernel-url';
+import { promptCommand } from '../lib/terminalCapture';
 import { loadManifest, readManifest, vmFileUrl, type VmManifest } from './manifest';
 import { VmError, type BootOptions, type Guest, type Shell, type VmFailure, type VmHost } from './types';
 
@@ -220,7 +221,8 @@ export function browserHost(): VmHost {
         await vm.exec('practice-save', []);
       },
       // Saving before each prompt saves a command's work before the learner sees it finished.
-      openShell: async (options) => shell(await vm.spawn('bash', ['-i'], { ...options, env: { PROMPT_COMMAND: 'practice-save' } })),
+      openShell: async ({ markCommands, ...options } = {}) =>
+        shell(await vm.spawn('bash', ['-i'], { ...options, env: { PROMPT_COMMAND: markCommands ? promptCommand('practice-save') : 'practice-save' } })),
       fetch: (port, path) => vm.fetch(new URL(path, `http://localhost:${port}`)),
       async stop() {
         stopped = true;

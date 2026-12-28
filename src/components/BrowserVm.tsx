@@ -78,16 +78,11 @@ export function RunChoice({ run }: { run: RunIn }) {
   );
 }
 
-/** Set up in browser mode: start the VM, watch it start, and reach the terminal. */
-export function BrowserVm({ run, starter, dockSlot }: { run: RunIn; starter: Starter; dockSlot: HTMLElement | null }) {
-  const vm = getPracticeVm();
-  const { state, probe } = run;
+/** The terminal of a running VM, for this attempt's folder. */
+export function useTerminalSession(run: RunIn, starter: Starter): { session: TerminalSession | undefined; loadError: string } {
   const [session, setSession] = useState<TerminalSession>();
   const [loadError, setLoadError] = useState('');
-  const ready = state.phase === 'ready';
-  const goRef = useRef<HTMLButtonElement>(null);
-  const failureRef = useRef<HTMLParagraphElement>(null);
-  const wasReady = useRef(ready);
+  const ready = run.state.phase === 'ready';
 
   useEffect(() => {
     if (!ready || !run.inBrowser) return;
@@ -101,6 +96,28 @@ export function BrowserVm({ run, starter, dockSlot }: { run: RunIn; starter: Sta
       setSession(undefined);
     };
   }, [ready, run.inBrowser, starter]);
+
+  return { session, loadError };
+}
+
+interface BrowserVmProps {
+  run: RunIn;
+  starter: Starter;
+  dockSlot: HTMLElement | null;
+  terminal: ReturnType<typeof useTerminalSession>;
+  previewPorts: number[];
+  onPreview: (port: number) => void;
+}
+
+/** Set up in browser mode: start the VM, watch it start, and reach the terminal. */
+export function BrowserVm({ run, starter, dockSlot, terminal, previewPorts, onPreview }: BrowserVmProps) {
+  const vm = getPracticeVm();
+  const { state, probe } = run;
+  const { session, loadError } = terminal;
+  const ready = state.phase === 'ready';
+  const goRef = useRef<HTMLButtonElement>(null);
+  const failureRef = useRef<HTMLParagraphElement>(null);
+  const wasReady = useRef(ready);
 
   useEffect(() => {
     // The Start button is gone: don't leave the keyboard at the top of the page.
@@ -176,12 +193,12 @@ export function BrowserVm({ run, starter, dockSlot }: { run: RunIn; starter: Sta
           Go to terminal
         </button>
       )}
-      {session && dockSlot && createPortal(<Dock session={session} exerciseId={starter.exerciseId} />, dockSlot)}
+      {session && dockSlot && createPortal(<Dock session={session} exerciseId={starter.exerciseId} previewPorts={previewPorts} onPreview={onPreview} />, dockSlot)}
     </div>
   );
 }
 
-function Dock({ session, exerciseId }: { session: TerminalSession; exerciseId: string }) {
+function Dock({ session, exerciseId, previewPorts, onPreview }: { session: TerminalSession; exerciseId: string; previewPorts: number[]; onPreview: (port: number) => void }) {
   const status = useSyncExternalStore(session.subscribe, session.getStatus);
   const headingRef = useRef<HTMLHeadingElement>(null);
   /** Where the keyboard was before the terminal. */
@@ -211,6 +228,11 @@ function Dock({ session, exerciseId }: { session: TerminalSession; exerciseId: s
           Terminal
         </h2>
         <code translate="no">~/tf-practice/{exerciseId}</code>
+        {previewPorts.map((port) => (
+          <button key={port} type="button" className="small" onClick={() => onPreview(port)}>
+            Open preview{previewPorts.length > 1 && ` of port ${port}`}
+          </button>
+        ))}
         <p className="hint" id="vm-leave-hint">
           Tab goes to the shell. Press <kbd>Ctrl</kbd>+<kbd>M</kbd> to leave the terminal.
         </p>

@@ -11,16 +11,23 @@ export interface FakeVmOptions {
   fetch?: (port: number, path: string) => Response;
 }
 
-/** A shell that echoes, and gives run() each line typed; `exit` ends it. */
+/**
+ * A shell that echoes, and gives run() each line typed; `exit` ends it and
+ * `wait` runs until Ctrl+C. It marks commands as the real one does
+ * (lib/terminalCapture.ts). Ctrl+U drops the line.
+ */
 function fakeShell(options: FakeVmOptions, { cwd }: ShellOptions = {}): Shell {
-  const prompt = `fake:${cwd ?? '/'}$ `;
+  const mark = (body: string) => `\x1b]133;${body}\x07`;
+  const prompt = `${mark('A')}fake:${cwd ?? '/'}$ ${mark('B')}`;
   const encoder = new TextEncoder();
   let listener: ((bytes: Uint8Array) => void) | undefined;
   let buffered = prompt;
   let line = '';
+  let waiting = false;
   let end: () => void = () => {};
   const exited = new Promise<void>((resolve) => (end = resolve));
   const emit = (text: string) => (listener ? listener(encoder.encode(text)) : void (buffered += text));
+  const done = (status: number) => emit(mark(`D;${status}`) + prompt);
   return {
     onData(next) {
       listener = next;
@@ -30,15 +37,35 @@ function fakeShell(options: FakeVmOptions, { cwd }: ShellOptions = {}): Shell {
     },
     write(data) {
       for (const char of data) {
-        if (char !== '\r') {
+        if (waiting) {
+          if (char !== '\x03') continue;
+          waiting = false;
+          emit('^C\r\n');
+          done(130);
+        } else if (char === '\x15') {
+          emit('\b \b'.repeat(line.length));
+          line = '';
+        } else if (char === '\x05') {
+          continue;
+        } else if (char !== '\r') {
           line += char;
           emit(char);
-          continue;
+        } else {
+          emit('\r\n');
+          if (line === 'exit') return end();
+          if (!line) {
+            done(0);
+            continue;
+          }
+          emit(mark(`C;${btoa(String.fromCharCode(...encoder.encode(`    1  ${line}`)))}`));
+          if (line === 'wait') waiting = true;
+          else {
+            const result = options.run?.(line, cwd ? { cwd } : {});
+            emit((result?.stdout ?? '').replaceAll('\n', '\r\n'));
+            done(result?.exitCode ?? 0);
+          }
+          line = '';
         }
-        emit('\r\n');
-        if (line === 'exit') return end();
-        emit((options.run?.(line, cwd ? { cwd } : {}).stdout ?? '').replaceAll('\n', '\r\n') + prompt);
-        line = '';
       }
     },
     resize: () => {},

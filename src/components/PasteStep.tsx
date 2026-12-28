@@ -3,6 +3,8 @@ import type { Step } from '../content';
 import { applyToken, describeCheck, hintFor, type CheckResult } from '../engine';
 import { InlineMarkdown } from '../lib/markdown';
 import { CommandLine } from './CommandLine';
+import { useTerminalControls } from './TerminalControls';
+import type { TerminalSession } from './terminal/session';
 
 type Paste = Extract<Step, { kind: 'paste' }>;
 
@@ -21,9 +23,11 @@ interface Props {
   passedEarlier: boolean;
   onText: (text: string) => void;
   onCheck: () => void;
+  /** The VM's terminal, while it is there. */
+  terminal?: TerminalSession | undefined;
 }
 
-export function PasteStep({ step, token, text, results, passedEarlier, onText, onCheck }: Props) {
+export function PasteStep({ step, token, text, results, passedEarlier, onText, onCheck, terminal }: Props) {
   const id = useId();
   const command = applyToken(step.command, token);
   // Makes a repeated check visible even when its results are the same. In memory only, like the paste.
@@ -32,16 +36,19 @@ export function PasteStep({ step, token, text, results, passedEarlier, onText, o
     setLast({ count: (last?.count ?? 0) + 1, time: new Date().toLocaleTimeString(), text, repeated: last?.text === text });
     onCheck();
   };
+  const controls = useTerminalControls(terminal, command, text, onText);
   return (
     <div>
       <p className="hint">Run this in the exercise folder:</p>
-      <CommandLine command={command} />
+      <CommandLine command={command} onInsert={controls.insert} />
+      {controls.insertMessage}
       <label htmlFor={`${id}-ta`} className="visually-hidden">
         Paste the output of {command}
       </label>
       <p className="privacy" id={`${id}-privacy`}>
         Output stays in your browser. State can contain secrets; don’t paste real production state.
       </p>
+      {controls.useOutput}
       <textarea
         id={`${id}-ta`}
         className="paste"
