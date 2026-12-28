@@ -20,14 +20,14 @@ Deployment: the homelab (`~/homelab/docs/app-onboarding.md`), app name `tf-assoc
 
 ## Dev factory
 
-Issues labelled `ai:ready` are worked on by agents (`stanibaj/dev-factory`). In
-that sandbox there is no Docker, Terraform, browser or internet, only the npm registry:
+Issues labelled `ai:ready` are worked on by agents (`stanibaj/dev-factory`). Their
+sandbox has internet access, Docker, a browser and the npm registry, but no Terraform
+and no accounts:
 
 - `docs/spec.md` is this repo's SPEC.md. It belongs to the owner.
-- Run `npm run lint && npm test && npm run build`. CI runs the browser tests after
-  you finish; write or update them, and say that you could not run them.
-- You can't record fixtures. If an issue needs a new real Terraform run, stop and
-  say which one.
+- Run `npm run lint && npm test && npm run build`, and the browser tests of what you changed.
+- Record fixtures only from a real Terraform run, never by hand. If you can't do that
+  run, stop and say which one is missing.
 
 ## Project skills (`.claude/skills/`, pinned in SOURCES.md)
 
