@@ -3,14 +3,17 @@
 # Builds the production image on every push and pull request. On main, also
 # pushes it to the homelab Harbor registry
 # (harbor.beefalo-fort.ts.net/apps/tf-associate), which is reachable only over
-# Tailscale. Deploying is not done here: homelab-iac pins the pushed digest
+# Tailscale. Branches go to the project apps-pr instead, only to be scanned: the
+# dev factory compares Harbor's report with the one of main. Images there are
+# deleted after 7 days. Deploying is not done here: homelab-iac pins the pushed digest
 # (apps/tf-associate/app.yml) and its apply runs the container on vps-03.
 #
-# The app is static and reads no configuration, so there are no build args.
+# The app is static and reads no configuration; GIT_SHA only fills /version.
 #
 # Repository secrets, synced from Bitwarden by homelab-iac (do not edit by hand):
 #   TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET  — Tailscale OAuth client, tag:ci-builder
 #   HARBOR_ROBOT_SECRET                  — password of the Harbor robot$apps
+#   HARBOR_PR_ROBOT_SECRET               — password of robot$apps-pr (project apps-pr only)
 
 name: image
 
@@ -38,6 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      # Branch pushes only: pull requests from forks and Dependabot get no secrets.
+      PUSH_BRANCH: ${{ github.ref != 'refs/heads/main' && github.event_name == 'push' && github.actor != 'dependabot[bot]' }}
       PUSH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
 
     steps:
@@ -78,7 +83,40 @@ jobs:
           tags: ${{ env.IMAGE }}:${{ github.sha }}
           provenance: false
           target: production
+          build-args: GIT_SHA=${{ github.sha }}
           platforms: linux/amd64
+
+      - name: Check that the image starts
+        if: env.PUSH != 'true'
+        run: |
+          docker run --detach --name app --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            --publish 127.0.0.1:8080:8080 "${IMAGE}:${GITHUB_SHA}"
+          curl --silent --show-error --fail --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/healthz &&
+            curl --silent --show-error --fail http://127.0.0.1:8080/version | grep --fixed-strings "\"${GITHUB_SHA}\"" ||
+            { docker logs app; exit 1; }
+          docker rm --force app
+
+      # After the build and the start check, so the branch's code never runs
+      # while this job is connected or logged in.
+      - name: Connect to Tailscale (branch image)
+        if: env.PUSH_BRANCH == 'true'
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci-builder
+
+      - name: Push the branch image to be scanned
+        if: env.PUSH_BRANCH == 'true'
+        env:
+          HARBOR_PR_ROBOT_SECRET: ${{ secrets.HARBOR_PR_ROBOT_SECRET }}
+          PR_IMAGE: harbor.beefalo-fort.ts.net/apps-pr/tf-associate
+        run: |
+          [ -n "$HARBOR_PR_ROBOT_SECRET" ] || { echo "HARBOR_PR_ROBOT_SECRET is not set; not pushed"; exit 0; }
+          docker login "$REGISTRY" --username 'robot$apps-pr' --password-stdin <<< "$HARBOR_PR_ROBOT_SECRET"
+          docker tag "${IMAGE}:${GITHUB_SHA}" "${PR_IMAGE}:${GITHUB_SHA}"
+          docker push --quiet "${PR_IMAGE}:${GITHUB_SHA}"
+          docker logout "$REGISTRY"
 
       - name: Report the digest for homelab-iac
         if: env.PUSH == 'true'

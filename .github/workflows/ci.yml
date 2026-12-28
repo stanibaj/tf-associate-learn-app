@@ -1,7 +1,8 @@
 ---
-# Lint, typecheck and unit/content/schema tests on every push and PR. The
-# browser tests (npm run test:e2e) need the fixtures' recorded runs only, but
-# take ~6 minutes; they run locally before each change (CLAUDE.md).
+# Lint, typecheck and unit/content/schema tests, then the browser tests against
+# the production build, on every push and PR. The dev factory
+# (.github/workflows/dev-factory.yml) reviews a change only after this passed;
+# its agents have no browser, so the browser tests have to run here.
 name: ci
 
 on:
@@ -18,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -30,3 +31,46 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # The runner already has the system libraries.
+      - name: Install Chromium
+        timeout-minutes: 5
+        run: npx playwright install --only-shell chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+      - name: Upload the traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-${{ matrix.shard }}
+          path: test-results
+          retention-days: 7
+
+  # The one required check. always(): a failed job must fail this one, not
+  # skip it (a skipped required check counts as passed).
+  test:
+    needs: [unit, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every test job to pass
+        env:
+          UNIT: ${{ needs.unit.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "unit=${UNIT} browser=${BROWSER}"
+          [ "${UNIT}" = success ] && [ "${BROWSER}" = success ]

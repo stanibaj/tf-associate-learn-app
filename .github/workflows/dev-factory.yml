@@ -1,0 +1,42 @@
+---
+# .github/workflows/dev-factory.yml: tells the dev factory (stanibaj/dev-factory, private) what
+# happened here. The factory runs there. Label an issue `ai:ready` to start. No agent runs in this repository.
+name: dev-factory
+on:
+  issues: {types: [labeled]}
+  workflow_run: {workflows: [ci, image], types: [completed]}
+permissions: {}
+jobs:
+  send:
+    # A label, the tests of a factory PR, or a new image of main. Never a pull request from a fork.
+    if: >-
+      startsWith(github.event.label.name, 'ai:re') ||
+      (github.event.workflow_run.head_repository.full_name == github.repository && (
+        (github.event.workflow_run.name == 'image' && github.event.workflow_run.head_branch == 'main' &&
+         github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion == 'success') ||
+        (github.event.workflow_run.name != 'image' && github.event.workflow_run.event == 'pull_request' &&
+         startsWith(github.event.workflow_run.head_branch, 'ai/issue-'))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          repositories: dev-factory
+          permission-contents: write # repository_dispatch needs it
+      # Only the fields the factory reads. It checks who set the label itself.
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          jq '{event_type: .repository.name, client_payload: {event_name: env.GITHUB_EVENT_NAME, event: ({
+                repository: {full_name: .repository.full_name, default_branch: .repository.default_branch,
+                             owner: {login: .repository.owner.login}}}
+              + (if .issue then {label: {name: .label.name}, sender: {login: .sender.login},
+                   issue: ({number: .issue.number, state: .issue.state, labels: [.issue.labels[] | {name}]}
+                           + (if .issue.pull_request then {pull_request: {}} else {} end))} else {} end)
+              + (if .workflow_run then {workflow_run: (.workflow_run | {name, event, conclusion, head_branch, head_sha,
+                   head_repository: {full_name: .head_repository.full_name}})} else {} end))}}' "$GITHUB_EVENT_PATH" |
+            curl -fsS -X POST --data @- -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY_OWNER/dev-factory/dispatches"
