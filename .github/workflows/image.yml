@@ -60,7 +60,7 @@ jobs:
       # grant is svc:harbor tcp:443.
       - name: Connect to Tailscale
         if: env.PUSH == 'true'
-        uses: tailscale/github-action@v3
+        uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
@@ -100,7 +100,7 @@ jobs:
       # while this job is connected or logged in.
       - name: Connect to Tailscale (branch image)
         if: env.PUSH_BRANCH == 'true'
-        uses: tailscale/github-action@v3
+        uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
