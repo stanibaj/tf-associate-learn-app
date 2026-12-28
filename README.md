@@ -33,7 +33,7 @@ browser's storage (docs/DECISIONS.md). The API is `src/vm/types.ts`.
 from checksummed downloads (`vm/downloads.lock`, `vm/debs.lock`; regenerate
 the latter with `sh vm/lock-debs.sh`). Nothing arm64 runs during the build.
 The production image serves it under `/vm/`, with `/vm/licenses.txt`.
-`npm run build` and CI don't need it.
+`npm run build` doesn't need it; CI runs `test:vm` against the production container.
 
 ## Add an exercise
 
