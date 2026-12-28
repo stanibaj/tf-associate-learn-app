@@ -1,4 +1,24 @@
-import { Fragment, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, type ReactNode } from 'react';
+
+/** Set where links to the learner's own machine mean something else (the browser VM): what such a link does instead. */
+export const LocalLinks = createContext<((url: string) => (() => void) | undefined) | undefined>(undefined);
+
+function Link({ url }: { url: string }) {
+  const open = useContext(LocalLinks)?.(url);
+  if (open) {
+    return (
+      <button type="button" className="linklike" onClick={open} aria-label={`Open preview of ${url}`}>
+        {url}
+      </button>
+    );
+  }
+  // Links to the learner's own machine open in a new tab; the app makes no requests itself.
+  return (
+    <a href={url} target="_blank" rel="noreferrer noopener">
+      {url}
+    </a>
+  );
+}
 
 /**
  * A deliberately small Markdown subset for exercise text: paragraphs, "- "
@@ -12,14 +32,7 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
     const key = `${keyPrefix}-${i}`;
     if (part.startsWith('`') && part.endsWith('`') && part.length > 1) return <code key={key}>{part.slice(1, -1)}</code>;
     if (part.startsWith('**') && part.endsWith('**') && part.length > 3) return <strong key={key}>{part.slice(2, -2)}</strong>;
-    if (/^https?:\/\//.test(part)) {
-      // Links to the learner's own machine open in a new tab; the app makes no requests itself.
-      return (
-        <a key={key} href={part} target="_blank" rel="noreferrer noopener">
-          {part}
-        </a>
-      );
-    }
+    if (/^https?:\/\//.test(part)) return <Link key={key} url={part} />;
     return <Fragment key={key}>{part}</Fragment>;
   });
 }

@@ -1514,3 +1514,53 @@ main:has(.vm-dock) .ex-aside {
     padding: 0;
   }
 }
+
+/* The browser VM: taking output from the terminal, and the preview. */
+.terminal-output {
+  margin: 0 0 0.5rem;
+}
+
+.terminal-output p,
+.insert-message {
+  margin: 0.35rem 0 0;
+}
+
+button.linklike {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+}
+
+button.linklike:hover {
+  background: none;
+}
+
+dialog.preview {
+  width: min(60rem, 92vw);
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+dialog.preview::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+dialog.preview h2 {
+  margin: 0;
+}
+
+/* The previewed page comes without styles: black on white, whatever our theme. */
+dialog.preview iframe {
+  width: 100%;
+  height: 60vh;
+  border: 1px solid var(--line);
+  background: #fff;
+  color-scheme: light;
+}

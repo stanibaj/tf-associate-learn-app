@@ -8,11 +8,17 @@ import { FitAddon } from '@xterm/addon-fit';
 import { Terminal, type ITheme } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { vmFolder } from '../../lib/shell';
+import { createCapture, type CaptureState } from '../../lib/terminalCapture';
 import { getPracticeVm, type Shell } from '../../vm';
 import { writeStarter, type Starter } from '../../vm/starter';
 import { openWithoutStyleElements } from './cspStyles';
 
-export type SessionStatus = { phase: 'opening' } | { phase: 'open' } | { phase: 'ended' } | { phase: 'error'; message: string };
+type ShellStatus = { phase: 'opening' } | { phase: 'open' } | { phase: 'ended' } | { phase: 'error'; message: string };
+/** `shell` and `last`: see lib/terminalCapture.ts. */
+export type SessionStatus = ShellStatus & CaptureState;
+
+/** What insert() did. busy: a program is running (or there is no prompt yet). refused: the command could run by itself. */
+export type Inserted = 'inserted' | 'busy' | 'refused';
 
 export interface TerminalSession {
   getStatus(): SessionStatus;
@@ -20,6 +26,8 @@ export interface TerminalSession {
   /** Shows the terminal in `container`; returns the function that takes it out again. */
   attach(container: HTMLElement, onLeave: () => void, describedBy: string): () => void;
   focus(): void;
+  /** Types a command at the prompt, in place of what is on the line, and focuses the terminal. Never presses Enter. */
+  insert(command: string): Inserted;
   /** A new shell, after one has ended or failed to open. */
   reopen(): void;
   dispose(): void;
@@ -64,12 +72,14 @@ function createSession(starter: Starter): TerminalSession {
   const fit = new FitAddon();
   term.loadAddon(fit);
 
-  let status: SessionStatus = { phase: 'opening' };
+  let status: SessionStatus = { phase: 'opening', shell: 'starting' };
   const listeners = new Set<() => void>();
-  const set = (next: SessionStatus) => {
+  const publish = (next: SessionStatus) => {
     status = next;
     for (const listener of listeners) listener();
   };
+  // The last command's output outlives its shell.
+  const set = (next: ShellStatus) => publish({ ...next, shell: next.phase === 'open' ? status.shell : 'starting', ...(status.last && { last: status.last }) });
   let shell: Shell | undefined;
   let disposed = false;
   let leave: () => void = () => {};
@@ -95,12 +105,19 @@ function createSession(starter: Starter): TerminalSession {
     try {
       await writeStarter(vm, starter);
       if (disposed) return;
-      const next = await vm.openShell({ cwd: vmFolder(starter.exerciseId), cols: term.cols, rows: term.rows });
+      const next = await vm.openShell({ cwd: vmFolder(starter.exerciseId), cols: term.cols, rows: term.rows, markCommands: true });
       if (disposed) return next.close();
       shell = next;
-      next.onData((bytes) => term.write(bytes));
-      next.resize(term.cols, term.rows);
+      const capture = createCapture((state) => {
+        if (!disposed && shell === next) publish({ ...status, ...state });
+      });
+      // Before the listener, which gets the output from before it at once.
       set({ phase: 'open' });
+      next.onData((bytes) => {
+        term.write(bytes);
+        capture.push(bytes);
+      });
+      next.resize(term.cols, term.rows);
       void next.exited.then(() => {
         if (disposed || shell !== next) return;
         shell = undefined;
@@ -131,6 +148,16 @@ function createSession(starter: Starter): TerminalSession {
       };
     },
     focus: () => term.focus(),
+    insert(command) {
+      // Line breaks and other control characters could run something.
+      // eslint-disable-next-line no-control-regex
+      if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(command)) return 'refused';
+      if (!shell || status.phase !== 'open' || status.shell !== 'prompt') return 'busy';
+      // Ctrl+E, Ctrl+U: clear the line first.
+      shell.write(`\x05\x15${command}`);
+      term.focus();
+      return 'inserted';
+    },
     reopen() {
       if (status.phase !== 'ended' && status.phase !== 'error') return;
       term.write('\r\n');
