@@ -21,9 +21,13 @@ async function get(name: string, method: 'GET' | 'HEAD'): Promise<Response> {
   return res;
 }
 
+export async function readManifest(): Promise<VmManifest> {
+  return (await (await get('manifest.json', 'GET')).json()) as VmManifest;
+}
+
 /** The manifest, once the disk image it names is there too. */
 export async function loadManifest(): Promise<VmManifest> {
-  const manifest = (await (await get('manifest.json', 'GET')).json()) as VmManifest;
+  const manifest = await readManifest();
   await get(manifest.rootfs.name, 'HEAD');
   return manifest;
 }

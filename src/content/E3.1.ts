@@ -18,6 +18,7 @@ export const E3_1: Exercise = {
   concepts: ['terraform init', 'terraform plan', 'terraform apply', 'terraform destroy', 'resource addresses', 'implicit dependencies'],
   variants: {
     docker: {
+      vm: { previewPorts: [8080] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)', 'Port 8080 free on this machine'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

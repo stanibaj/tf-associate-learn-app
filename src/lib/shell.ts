@@ -24,6 +24,69 @@ export function folderCommands(os: Os, exerciseId: string, zipName: string): { m
   return { makeFolder: `mkdir -p ${dir} && cd ${dir}`, unzip: `unzip -o ~/Downloads/${zipName} -d .` };
 }
 
+/** The learner's home folder in the browser VM. */
+export const VM_HOME = '/home/user';
+/** Beside the starter files: whose attempt the folder is. Terraform ignores it. */
+export const TOKEN_FILE = '.tf-practice-token';
+
+export const vmFolder = (exerciseId: string, home = VM_HOME) => {
+  if (!/^E\d+\.\d+$/.test(exerciseId)) throw new Error(`Unsafe exercise id: ${exerciseId}`);
+  assertHome(home);
+  return `${home}/tf-practice/${exerciseId}`;
+};
+
+function assertHome(home: string): void {
+  if (!/^(\/[A-Za-z0-9._-]+)+$/.test(home)) throw new Error(`Unsafe home folder: ${home}`);
+}
+
+function assertToken(token: string): void {
+  if (!/^tfx-[a-z0-9]{5}$/.test(token)) throw new Error(`Unsafe token: ${token}`);
+}
+
+/** A starter file's path: relative, inside the folder, and not the token file. */
+function assertPath(path: string): void {
+  const ok = path.split('/').every((part) => SAFE.test(part) && part !== '.' && part !== '..' && !part.startsWith('-'));
+  if (!ok || path === TOKEN_FILE) throw new Error(`Unsafe file path: ${path}`);
+}
+
+/**
+ * Bash that gets the VM's exercise folder ready and prints "keep" when it
+ * already belongs to this token (the learner may have edited it). Otherwise it
+ * moves what is there to tf-practice/.previous/, never deleting anything, makes
+ * an empty folder and prints "new".
+ */
+export function vmPrepareScript(exerciseId: string, token: string, home = VM_HOME): string {
+  const dir = vmFolder(exerciseId, home);
+  assertToken(token);
+  return `set -eu
+dir=${dir}
+old=$(cat "$dir/${TOKEN_FILE}" 2>/dev/null || true)
+if [ "$old" = ${token} ]; then echo keep; exit 0; fi
+if [ -e "$dir" ] && ! rmdir "$dir" 2>/dev/null; then
+  [[ $old =~ ^tfx-[a-z0-9]{5}$ ]] || old=unknown
+  mkdir -p ${home}/tf-practice/.previous
+  to=${home}/tf-practice/.previous/${exerciseId}-$old
+  n=2
+  while [ -e "$to" ]; do to=${home}/tf-practice/.previous/${exerciseId}-$old-$n; n=$((n + 1)); done
+  mv "$dir" "$to"
+fi
+mkdir -p "$dir"
+echo new`;
+}
+
+/** Writes one starter file from standard input. */
+export function vmWriteCommand(exerciseId: string, path: string, home = VM_HOME): string {
+  const file = `${vmFolder(exerciseId, home)}/${path}`;
+  assertPath(path);
+  return `mkdir -p ${file.slice(0, file.lastIndexOf('/'))} && cat > ${file}`;
+}
+
+/** Run last: a folder cut off half written has no token file, so it is written again. */
+export function vmMarkCommand(exerciseId: string, token: string, home = VM_HOME): string {
+  assertToken(token);
+  return `echo ${token} > ${vmFolder(exerciseId, home)}/${TOKEN_FILE}`;
+}
+
 export interface StarterRef {
   /** Where the app is served from, e.g. https://tf-associate.stab.cloud. */
   origin: string;

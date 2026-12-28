@@ -1387,3 +1387,130 @@ h2[tabindex='-1']:focus-visible {
   align-items: center;
   margin-bottom: 0.5rem;
 }
+
+/* Browser VM (src/components/BrowserVm.tsx) */
+.run-choice {
+  margin: 0 0 1rem;
+}
+
+.vm-panel {
+  margin: 0 0 1.25rem;
+}
+
+.vm-panel > :first-child {
+  margin-top: 0;
+}
+
+.vm-status:empty,
+.vm-shell-status:empty {
+  margin: 0;
+}
+
+.ex-dock-slot:empty {
+  display: none;
+}
+
+.vm-dock {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.vm-dock-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.vm-dock-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.vm-dock-head .hint {
+  flex-basis: 100%;
+  margin: 0.15rem 0 0.35rem;
+}
+
+.vm-reopen {
+  align-self: flex-start;
+  margin-bottom: 0.35rem;
+}
+
+.vm-screen {
+  flex: 1;
+  min-height: 0;
+}
+
+.vm-xterm {
+  height: 100%;
+  overflow: hidden;
+}
+
+.vm-screen:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* The column is narrower with the terminal: wrap code instead of scrolling it. */
+main:has(.vm-dock) pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Docked at the bottom; the page gets room to scroll past it. */
+.ex-dock-slot {
+  position: fixed;
+  inset: auto 0 0;
+  height: clamp(15rem, 42vh, 28rem);
+  padding: 0 0.5rem 0.5rem;
+  background: var(--paper);
+  z-index: 5;
+}
+
+html:has(.vm-dock) {
+  scroll-padding-bottom: clamp(15rem, 42vh, 28rem);
+}
+
+main:has(.vm-dock) {
+  padding-bottom: calc(clamp(15rem, 42vh, 28rem) + 2rem);
+}
+
+main:has(.vm-dock) .ex-aside {
+  max-height: calc(100vh - clamp(15rem, 42vh, 28rem) - 2rem);
+}
+
+/* Wide enough: beside the instructions. */
+@media (min-width: 80rem) {
+  main:has(.vm-dock) {
+    max-width: 110rem;
+    padding-bottom: 4rem;
+  }
+
+  html:has(.vm-dock) {
+    scroll-padding-bottom: 0;
+  }
+
+  main:has(.vm-dock) .ex-aside {
+    max-height: calc(100vh - 2rem);
+  }
+
+  .ex-layout:has(.vm-dock) {
+    grid-template-columns: 15rem minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .ex-dock-slot {
+    position: sticky;
+    inset: auto;
+    top: 1rem;
+    height: calc(100vh - 2rem);
+    padding: 0;
+  }
+}

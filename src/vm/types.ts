@@ -69,6 +69,8 @@ export interface PracticeVm {
   subscribe(listener: () => void): () => void;
   /** Settles once ready, failed or stopped; it never rejects: read the state. */
   start(): Promise<void>;
+  /** Before start(): the most it downloads, in bytes. Boots nothing. Throws VmError when the VM can't run here. */
+  probe(): Promise<number>;
   stop(): Promise<void>;
   /** start() again after a failure. */
   retry(): Promise<void>;
@@ -102,6 +104,8 @@ export interface BootOptions {
 /** What the VM needs from the browser. Every method may throw a VmError. */
 export interface VmHost {
   checkSupport(): Promise<void>;
+  /** The most a start downloads, from the manifest alone. */
+  downloadSize(): Promise<number>;
   /** Take the data disk for this tab: the release function, or null when another tab has it. */
   lockDisk(): Promise<(() => void) | null>;
   checkFiles(): Promise<void>;

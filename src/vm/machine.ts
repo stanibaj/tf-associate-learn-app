@@ -9,7 +9,7 @@
  */
 import type { KernelHandle, Pty } from 'unkernel';
 import url from 'virtual:unkernel-url';
-import { loadManifest, vmFileUrl, type VmManifest } from './manifest';
+import { loadManifest, readManifest, vmFileUrl, type VmManifest } from './manifest';
 import { VmError, type BootOptions, type Guest, type Shell, type VmFailure, type VmHost } from './types';
 
 export const MEMORY_MIB = 2048;
@@ -28,6 +28,7 @@ const LOCK_WAIT_MS = 3000;
 const MIN_FREE_BYTES = 500 * 1024 * 1024;
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const filesMissing = (error: unknown) => new VmError('files-unavailable', `The VM's files are missing or did not download: ${messageOf(error)}`);
 let failedImports = 0;
 /** After a failure, the same code from a new URL: the browser may have remembered the old one's failure. */
 const loadUnkernel = () =>
@@ -68,6 +69,16 @@ export function browserHost(): VmHost {
       if (!support.ok) throw new VmError('unsupported-browser', `This browser can't run the VM: ${support.problems.join(' ')}`);
     },
 
+    async downloadSize() {
+      try {
+        const { totalBytes } = await readManifest();
+        if (!(totalBytes > 0)) throw new Error('/vm/manifest.json has no size');
+        return totalBytes;
+      } catch (error) {
+        throw filesMissing(error);
+      }
+    },
+
     lockDisk() {
       if (hung) return Promise.reject(new VmError(hung.reason, 'The VM from the last start has not stopped. Reload the page, then start again.'));
       // With a hung kernel, the disk is let go only after it.
@@ -86,7 +97,7 @@ export function browserHost(): VmHost {
       try {
         manifest = await loadManifest();
       } catch (error) {
-        throw new VmError('files-unavailable', `The VM's files are missing or did not download: ${messageOf(error)}`);
+        throw filesMissing(error);
       }
     },
 

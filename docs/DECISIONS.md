@@ -352,6 +352,36 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   failure reason, for what the others don't cover. unkernel's progress covers
   the kernel download; the disk image is read in ranges during boot.
 
+## The terminal on the exercise page (issue #21, 2026-12-28)
+
+- **Flag.** `src/lib/vmFlag.ts`, off by default; `?vm=1` before the `#` turns
+  it on for that page load. The choice is kept in `tf-associate:run-mode:v1`.
+- **xterm.js 6.0.0 and the CSP.** `style-src` stays `'self'`. xterm.js makes
+  `<style>` elements in `Terminal.open()` and sets `style` attributes on spans
+  (true colour, minimum contrast), which the CSP blocks, and no renderer or
+  option avoids both. `src/components/terminal/cspStyles.ts` reroutes them to
+  the CSSOM: constructed stylesheets for the elements, `style.cssText` for the
+  attribute. It relies on xterm.js internals, so check it when upgrading
+  (`e2e/vm-terminal.spec.ts` fails on any CSP violation). A canvas terminal
+  (`ghostty-web`) needs no styles but has nothing for screen readers.
+- **Keyboard.** Tab and Shift+Tab go to the shell. Ctrl+M leaves the terminal,
+  back to where the keyboard was; a terminal reads Ctrl+M as Enter, so no key is
+  lost. Screen reader mode is on.
+- **Layout.** Beside the instructions from 80rem, docked at the bottom from
+  64rem, not offered below that.
+- **Before Start.** Checking the browser needs unkernel's `checkSupport()`, so
+  its JavaScript (not the kernel or the disk image) loads once "Run in browser"
+  is selected. The size shown is the manifest's `totalBytes`.
+- **One terminal.** It is kept across page changes, so a running command isn't
+  cut off. Another exercise or token gets a new shell in its own folder.
+  Choosing "Use my own machine" stops the VM.
+- **Folders.** `tf-practice/<id>/.tf-practice-token` says whose attempt a folder
+  is. A folder of another attempt moves to `tf-practice/.previous/<id>-<token>`
+  (with `-2` and so on if that exists); nothing is deleted. Its containers keep
+  running, so one can still hold port 8080.
+- **Fake VM.** Only a build with `VITE_VM_FAKE=1` (Playwright's web server) has
+  it, and there only a test that sets `window.__vmFake` gets it.
+
 ## Tooling
 
 - TypeScript 6.0 (not 7.x: `typescript-eslint` supports `<6.1`) and ESLint 9

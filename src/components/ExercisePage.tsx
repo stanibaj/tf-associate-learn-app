@@ -8,7 +8,9 @@ import { InlineMarkdown, Markdown } from '../lib/markdown';
 import { describeAnswer, describeCorrect, formatPlanCounts, type Answer } from '../lib/questions';
 import { href } from '../lib/router';
 import { PROVIDER_LABEL, SIGIL, exerciseStatus, providersOf } from '../lib/status';
+import { vmEnabled } from '../lib/vmFlag';
 import type { ExerciseProgress, SavedProgress } from '../storage/progress';
+import { BrowserVm, RunChoice, useRunIn } from './BrowserVm';
 import { CodeBlock } from './CodeBlock';
 import { CopyButton } from './CopyButton';
 import { DocLinks } from './DocLinks';
@@ -63,6 +65,8 @@ export function ExercisePage({ exercise: ex, focusStep }: { exercise: Exercise; 
   // The attempt renders its step list into the side panel.
   const [navSlot, setNavSlot] = useState<HTMLElement | null>(null);
   const slotRef = useCallback((el: HTMLElement | null) => setNavSlot(el), []);
+  // And its terminal beside or below the instructions.
+  const [dockSlot, setDockSlot] = useState<HTMLElement | null>(null);
 
   return (
     <div className="ex-layout">
@@ -142,9 +146,10 @@ export function ExercisePage({ exercise: ex, focusStep }: { exercise: Exercise; 
           </button>
         </section>
       ) : (
-        <Attempt key={`${record.provider}-${record.token}`} exercise={ex} provider={provider} variant={variant} record={record} setRecord={setRecord} focusStep={focusStep} navSlot={navSlot} />
+        <Attempt key={`${record.provider}-${record.token}`} exercise={ex} provider={provider} variant={variant} record={record} setRecord={setRecord} focusStep={focusStep} navSlot={navSlot} dockSlot={dockSlot} />
       )}
     </article>
+    {vmEnabled && <div className="ex-dock-slot" ref={setDockSlot} />}
     </div>
   );
 }
@@ -172,10 +177,11 @@ interface AttemptProps {
   setRecord: (fn: (r: ExerciseProgress) => ExerciseProgress) => void;
   focusStep: string | undefined;
   navSlot: HTMLElement | null;
+  dockSlot: HTMLElement | null;
 }
 
 /** One attempt. Keyed by provider and token, so its in-memory pastes reset with a new attempt and vanish when the page is left. */
-function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep, navSlot }: AttemptProps) {
+function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep, navSlot, dockSlot }: AttemptProps) {
   const token = record.token;
   const steps: Step[] = variant?.steps ?? [];
   // Pasted output: memory only, never persisted.
@@ -190,6 +196,9 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
   const stepsDone = exerciseComplete(steps, flow);
 
   const files = useMemo(() => (variant?.starterFiles ?? []).map((f) => ({ path: f.path, content: applyToken(f.content, token) })), [variant, token]);
+  const vmOffered = vmEnabled && !!variant?.vm;
+  const run = useRunIn(vmOffered);
+  const starter = useMemo(() => ({ exerciseId: ex.id, token, files }), [ex.id, token, files]);
   const zipName = `${ex.id}-${provider}-${token}.zip`;
   const download = () => downloadBlob(zipName, new Blob([zipFiles(files) as BlobPart], { type: 'application/zip' }));
 
@@ -252,9 +261,19 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
       {variant && (
         <section aria-labelledby="setup-h">
           <h2 id="setup-h">Set up</h2>
-          <Prerequisites variant={variant} />
-          {needsDocker(provider, variant) && <DockerHelp />}
-          <FolderSetup exerciseId={ex.id} provider={provider} token={token} zipName={zipName} hasFiles={files.length > 0} onDownload={download} />
+          {vmOffered && (
+            <>
+              <RunChoice run={run} />
+              <BrowserVm run={run} starter={starter} dockSlot={dockSlot} />
+            </>
+          )}
+          {!run.inBrowser && (
+            <>
+              <Prerequisites variant={variant} />
+              {needsDocker(provider, variant) && <DockerHelp />}
+              <FolderSetup exerciseId={ex.id} provider={provider} token={token} zipName={zipName} hasFiles={files.length > 0} onDownload={download} />
+            </>
+          )}
           <h3>Reference docs</h3>
           <p className="hint">The syntax you need is in these pages. Look up the arguments there and adapt the starter to what each step asks.</p>
           <DocLinks links={variant.docs} />

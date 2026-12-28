@@ -131,6 +131,14 @@ export function createVm(host: VmHost): PracticeVm {
       return () => void listeners.delete(listener);
     },
     start,
+    async probe() {
+      try {
+        await host.checkSupport();
+        return await host.downloadSize();
+      } catch (error) {
+        throw asVmError(error);
+      }
+    },
     stop,
     retry: start,
     async run(command, options) {
