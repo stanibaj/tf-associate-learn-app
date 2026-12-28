@@ -8,6 +8,7 @@ import { loadRunMode, saveRunMode, type RunMode } from '../storage/runMode';
 import { getPracticeVm, MEMORY_MIB, type VmState } from '../vm';
 import type { Starter } from '../vm/starter';
 import { useIsDesktop } from './ProgressPanel';
+import { ResetDialog } from './ResetDialog';
 import type { TerminalSession } from './terminal/session';
 
 const megabytes = (bytes: number) => `${Math.round(bytes / 1e6)}\u00a0MB`;
@@ -118,10 +119,12 @@ export function BrowserVm({ run, starter, dockSlot, terminal, previewPorts, onPr
   const goRef = useRef<HTMLButtonElement>(null);
   const failureRef = useRef<HTMLParagraphElement>(null);
   const wasReady = useRef(ready);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     // The Start button is gone: don't leave the keyboard at the top of the page.
-    if (session && document.activeElement === document.body) goRef.current?.focus({ preventScroll: true });
+    if (session && (document.activeElement === document.body || document.activeElement === panelRef.current)) goRef.current?.focus({ preventScroll: true });
   }, [session]);
 
   useEffect(() => {
@@ -140,7 +143,7 @@ export function BrowserVm({ run, starter, dockSlot, terminal, previewPorts, onPr
   }
 
   return (
-    <div className="vm-panel panel">
+    <div className="vm-panel panel" ref={panelRef} tabIndex={-1}>
       {state.phase === 'idle' && (
         <>
           {probe.kind === 'ok' && (
@@ -180,6 +183,11 @@ export function BrowserVm({ run, starter, dockSlot, terminal, previewPorts, onPr
             <button type="button" onClick={() => run.choose('own')}>
               Use my own machine
             </button>
+            {state.reason === 'disk-unusable' && (
+              <button type="button" onClick={() => setResetting(true)}>
+                Reset environment
+              </button>
+            )}
           </p>
         </>
       )}
@@ -193,12 +201,14 @@ export function BrowserVm({ run, starter, dockSlot, terminal, previewPorts, onPr
           Go to terminal
         </button>
       )}
-      {session && dockSlot && createPortal(<Dock session={session} exerciseId={starter.exerciseId} previewPorts={previewPorts} onPreview={onPreview} />, dockSlot)}
+      {session && dockSlot && createPortal(<Dock session={session} exerciseId={starter.exerciseId} previewPorts={previewPorts} onPreview={onPreview} onReset={() => setResetting(true)} />, dockSlot)}
+      {/* Here, not in the dock: that goes when the VM stops. */}
+      {resetting && <ResetDialog onClose={() => setResetting(false)} fallback={panelRef} />}
     </div>
   );
 }
 
-function Dock({ session, exerciseId, previewPorts, onPreview }: { session: TerminalSession; exerciseId: string; previewPorts: number[]; onPreview: (port: number) => void }) {
+function Dock({ session, exerciseId, previewPorts, onPreview, onReset }: { session: TerminalSession; exerciseId: string; previewPorts: number[]; onPreview: (port: number) => void; onReset: () => void }) {
   const status = useSyncExternalStore(session.subscribe, session.getStatus);
   const headingRef = useRef<HTMLHeadingElement>(null);
   /** Where the keyboard was before the terminal. */
@@ -233,6 +243,9 @@ function Dock({ session, exerciseId, previewPorts, onPreview }: { session: Termi
             Open preview{previewPorts.length > 1 && ` of port ${port}`}
           </button>
         ))}
+        <button type="button" className="small" onClick={onReset}>
+          Reset environment
+        </button>
         <p className="hint" id="vm-leave-hint">
           Tab goes to the shell. Press <kbd>Ctrl</kbd>+<kbd>M</kbd> to leave the terminal.
         </p>

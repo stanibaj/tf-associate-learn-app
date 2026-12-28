@@ -276,7 +276,7 @@ Keyboard navigation throughout, visible focus, labelled form controls, and colou
 
 ## Progress, storage and privacy
 
-Progress lives in `localStorage` under one versioned key, and the choice of where to run (browser or own machine) under a second key. The app never stores pasted output: it can hold real values from state, including secrets. The browser VM’s disk, including its Terraform state, is kept in this browser’s storage and never sent.
+Progress lives in `localStorage` under one versioned key, and the choice of where to run (browser or own machine) under a second key. A third lists the tokens of attempts given up in browser mode, until the learner has been asked about their containers. The app never stores pasted output: it can hold real values from state, including secrets. The browser VM’s disk, including its Terraform state, is kept in this browser’s storage and never sent.
 
 ### What is stored
 

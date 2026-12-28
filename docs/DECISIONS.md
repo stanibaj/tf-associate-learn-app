@@ -405,6 +405,25 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   followed. The first 1 MB of a page is shown; no answer within 20 s counts as
   none.
 
+## New attempt and Reset environment in browser mode (issue #23, 2026-12-28)
+
+- **Old containers.** In browser mode, New attempt (and switching the provider)
+  notes the old token in `tf-associate:vm-cleanup:v1`. Once the VM runs, the
+  containers and networks whose name contains that full token are listed, and
+  removed only on “Remove them”. Escape keeps them. The VM is never started for
+  this. The entry goes once the learner has chosen or nothing was found.
+- **Volumes** aren't listed: no exercise makes one.
+- **Getting ready.** The folder is written and `nginx:stable-alpine` is pulled
+  from the VM's own registry if `destroy` removed it. Then running containers
+  that publish the exercise's preview ports (8080 for E3.1) are named. The
+  starter files are written one at a time (`queueStarter`), since the terminal
+  writes them too.
+- **A running command** (by the terminal's command marks) refuses the new
+  attempt. A program in the background isn't detected.
+- **Reset environment** is in the terminal's header, and beside Retry for a
+  `disk-unusable` failure. It uses `deleteDisk()`, which deletes nothing while
+  another tab has the disk.
+
 ## Tooling
 
 - TypeScript 6.0 (not 7.x: `typescript-eslint` supports `<6.1`) and ESLint 9

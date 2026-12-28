@@ -10,7 +10,8 @@ import '@xterm/xterm/css/xterm.css';
 import { vmFolder } from '../../lib/shell';
 import { createCapture, type CaptureState } from '../../lib/terminalCapture';
 import { getPracticeVm, type Shell } from '../../vm';
-import { writeStarter, type Starter } from '../../vm/starter';
+import { queueStarter, type Starter } from '../../vm/starter';
+import { answerTerminalBusy } from './busy';
 import { openWithoutStyleElements } from './cspStyles';
 
 type ShellStatus = { phase: 'opening' } | { phase: 'open' } | { phase: 'ended' } | { phase: 'error'; message: string };
@@ -103,7 +104,7 @@ function createSession(starter: Starter): TerminalSession {
   async function open() {
     set({ phase: 'opening' });
     try {
-      await writeStarter(vm, starter);
+      await queueStarter(vm, starter);
       if (disposed) return;
       const next = await vm.openShell({ cwd: vmFolder(starter.exerciseId), cols: term.cols, rows: term.rows, markCommands: true });
       if (disposed) return next.close();
@@ -176,6 +177,8 @@ function createSession(starter: Starter): TerminalSession {
 
 let current: { key: string; session: TerminalSession } | undefined;
 let watching = false;
+
+answerTerminalBusy(() => current?.session.getStatus().shell === 'running');
 
 /** The session for this attempt's folder: the one already there, or a new one in place of another attempt's. */
 export function getSession(starter: Starter): TerminalSession {
