@@ -244,6 +244,10 @@ Newest at the bottom of each section.
 **Go.** E3.1 (Docker) runs from `init` to `destroy`, and applies again, in
 Chromium, Firefox and WebKit.
 
+- Changed rule about requests (spec, “Rules”): besides Umami's, the app may now
+  also request its own VM files under `/vm/`, and only after the learner starts
+  the VM. It still never sends or stores pastes. `CLAUDE.md` is unchanged (owner,
+  on issue #19), so where it says the only requests are Umami's, this applies.
 - `unkernel` 0.3.0-261211-8c60aa6 (exact), kernel 7.3.8, one CPU, 2048 MiB,
   in a worker. Worker mode needs no cross-origin isolation, so no COEP. Its
   worker starts from a `blob:` URL, hence `worker-src 'self' blob:`.
