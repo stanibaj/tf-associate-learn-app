@@ -206,7 +206,7 @@ export function browserHost(): VmHost {
       if (either.aborted) throw either.reason;
       if (error instanceof VmError) throw error;
       const stage = error instanceof BootError ? error.stage : 'boot';
-      const reason: VmFailure = stage === 'download' || stage === 'compile' ? 'files-unavailable' : stage === 'support' || stage === 'memory' ? 'unsupported-browser' : 'vm-error';
+      const reason: VmFailure = stage === 'download' || stage === 'compile' ? 'files-unavailable' : stage === 'support' ? 'unsupported-browser' : 'vm-error';
       throw new VmError(reason, `The VM did not start: ${messageOf(error)}`);
     } finally {
       phase = 'over';

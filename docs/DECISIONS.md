@@ -462,6 +462,22 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
 - **Narrow windows** (under 64rem, so phones) get the reason in place of the
   choice, and the usual instructions.
 
+- **Accessibility** (Lighthouse 13.9.1, accessibility only, production
+  container, headless Chromium 1260). The terminal needs a click and a running
+  VM, so it was audited in snapshot mode.
+
+  | Page | Desktop | Mobile |
+  | --- | --- | --- |
+  | Home | 100 | 100 |
+  | E3.1, not started | 100 | 100 |
+  | E3.1, started, own machine (snapshot) | 96 | not run |
+  | E3.1, terminal open (snapshot) | 97 | not offered |
+
+  The one finding in both snapshots is `color-contrast` on strings in the
+  highlighted code blocks (`#1a7f37` on `#eef1f6`, 4.48:1 for 4.5:1). It is in
+  own-machine mode too, so not from the terminal; left as it is.
+- **The whole VM suite** took 26 minutes (24 tests, 2-core amd64), of CI's
+  150-minute limit.
 - **Results.**
 
   | Exercise | Result | Slowest command | Preview ports |
