@@ -12,6 +12,7 @@ const PROGRESS_KEY = 'tf-associate:progress:v1';
 interface Fake {
   __vm: { containers: string[]; networks: string[]; commands: string[]; deleted: number };
   __vmFake?: { fail?: string };
+  __rmFails?: boolean;
 }
 
 test.skip(!!process.env.E2E_BASE_URL, 'a deployment has no fake VM');
@@ -34,6 +35,7 @@ async function setUp(page: Page, { containers = [`web-${OLD}`, 'web-tfx-other', 
           if (command.startsWith('docker network ls')) return lines(vm.networks);
           // The web container of any attempt holds port 8080.
           if (command.startsWith('docker ps --filter publish=8080')) return lines(vm.containers.filter((n) => n.startsWith('web-')).slice(0, 1));
+          if (command.startsWith('docker rm -f') && (window as unknown as Fake).__rmFails) return { exitCode: 1, stderr: 'fake: cannot remove' };
           if (command.startsWith('docker rm -f')) vm.containers = vm.containers.filter((n) => !quoted(command).includes(n));
           if (command.startsWith('docker network rm')) vm.networks = vm.networks.filter((n) => !quoted(command).includes(n));
           return {};
@@ -126,6 +128,38 @@ test.describe('issue 23: New attempt and Reset environment', () => {
     await expect(page.getByText(`The container web-${OLD} still uses port 8080, which this exercise needs.`)).toBeVisible();
     expect(changing((await fake(page)).commands)).toEqual([]);
     expect(await stored(page, CLEANUP_KEY)).toBe('[]');
+  });
+
+  test('a failed removal is not counted as done: it is offered again at the next start', async ({ page }) => {
+    await setUp(page);
+    await open(page);
+    await startVm(page);
+    await page.evaluate(() => void ((window as unknown as Fake).__rmFails = true));
+    await newAttempt(page).click();
+    await leftovers(page).getByRole('button', { name: 'Remove them' }).click();
+    await expect(leftovers(page)).toHaveCount(0);
+    await expect(page.getByText('Not everything was removed: fake: cannot remove')).toBeVisible();
+    await expect(page.getByText('You will be asked about it again.')).toBeVisible();
+    expect(await stored(page, CLEANUP_KEY)).toContain(OLD);
+
+    await page.reload();
+    await startVm(page);
+    await leftovers(page).getByRole('button', { name: 'Remove them' }).click();
+    await expect(leftovers(page)).toHaveCount(0);
+    expect((await fake(page)).containers).toEqual(['web-tfx-other', 'mine']);
+    await expect.poll(() => stored(page, CLEANUP_KEY)).toBe('[]');
+  });
+
+  test('New attempt in another tab: the tab that runs the VM asks', async ({ page, context }) => {
+    await setUp(page);
+    await open(page);
+    await startVm(page);
+    // Shares localStorage; its VM is never started.
+    const other = await context.newPage();
+    await other.route('**/vm/manifest.json', (route) => route.fulfill({ json: { rootfs: { name: 'rootfs.erofs', size: 1 }, totalBytes: 186019840, sources: [], licenses: 'licenses.txt' } }));
+    await open(other);
+    await newAttempt(other).click();
+    await expect(leftovers(page).getByRole('listitem')).toHaveText([`web-${OLD}`, `shared-${OLD}`]);
   });
 
   test('no leftovers: no dialog, and the folder is ready', async ({ page }) => {

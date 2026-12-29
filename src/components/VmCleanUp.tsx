@@ -39,8 +39,20 @@ export function VmCleanUp({ exerciseId, variant, token }: Props) {
     now.current = { variant, token, progress };
   });
 
-  /** After the choice, or when there was nothing to choose. */
-  async function prepare(tokens: string[], before: string[] = []) {
+  // Never a current attempt's, however it got on the list (an import, say). A
+  // string: another tab saves the list and then the progress, and the clean-up
+  // starts when both say so.
+  const inUse = Object.values(progress.exercises).map((e) => e.token);
+  const pending = old
+    .map((a) => a.token)
+    .filter((t) => !inUse.includes(t))
+    .join(' ');
+
+  /**
+   * After the choice, or when there was nothing to choose. `forget` is false
+   * when a removal failed: the attempts stay on the list, to be asked about again.
+   */
+  async function prepare(tokens: string[], before: string[] = [], forget = true) {
     const { variant, token } = now.current;
     const lines = [...before];
     let tone: 'change' | 'destroy' = before.length ? 'destroy' : 'change';
@@ -60,16 +72,13 @@ export function VmCleanUp({ exerciseId, variant, token }: Props) {
       tone = 'destroy';
       lines.push(`The VM could not be made ready: ${error instanceof Error ? error.message : String(error)}`);
     }
-    forgetOldAttempts(tokens);
+    if (forget) forgetOldAttempts(tokens);
     setNote(lines.length ? { boot: vm.getState(), tone, lines } : undefined);
   }
 
   useEffect(() => {
-    if (!ready) return;
-    // Never a current attempt's, however it got on the list (an import, say).
-    const inUse = Object.values(now.current.progress.exercises).map((e) => e.token);
-    const tokens = old.map((a) => a.token).filter((t) => !inUse.includes(t));
-    if (!tokens.length) return;
+    if (!ready || !pending) return;
+    const tokens = pending.split(' ');
     let current = true;
     findLeftovers(vm, tokens).then(
       (found) => {
@@ -85,20 +94,23 @@ export function VmCleanUp({ exerciseId, variant, token }: Props) {
     };
     // prepare() reads the rest through `now`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, old, vm]);
+  }, [ready, pending, vm]);
 
   const choose = async (remove: boolean) => {
     if (!offer) return;
     const problems: string[] = [];
+    let removed = true;
     if (remove) {
       try {
         await removeLeftovers(vm, offer);
       } catch (error) {
-        problems.push(`Not everything was removed: ${error instanceof Error ? error.message : String(error)}`);
+        removed = false;
+        problems.push(`Not everything was removed: ${error instanceof Error ? error.message : String(error)}`, 'You will be asked about it again.');
       }
     }
-    await prepare(offer.tokens, problems);
-    setOffer(undefined);
+    await prepare(offer.tokens, problems, removed);
+    // Not a newer offer, made while this one was being handled.
+    setOffer((shown) => (shown === offer ? undefined : shown));
   };
 
   return (

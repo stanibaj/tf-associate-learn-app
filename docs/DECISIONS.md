@@ -411,7 +411,9 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   notes the old token in `tf-associate:vm-cleanup:v1`. Once the VM runs, the
   containers and networks whose name contains that full token are listed, and
   removed only on “Remove them”. Escape keeps them. The VM is never started for
-  this. The entry goes once the learner has chosen or nothing was found.
+  this. The entry goes once the learner chose “Keep them”, the removal
+  succeeded or nothing was found; after a failed removal it stays, and the
+  learner is asked again. Every tab reads the list from storage.
 - **Volumes** aren't listed: no exercise makes one.
 - **Getting ready.** The folder is written and `nginx:stable-alpine` is pulled
   from the VM's own registry if `destroy` removed it. Then running containers
