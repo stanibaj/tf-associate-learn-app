@@ -320,14 +320,18 @@ test('issue 23: where the VM can’t run, New attempt is as on your own machine'
   expect(await stored(page, CLEANUP_KEY)).toBeNull();
 });
 
-test('issue 23: “Reset all progress” says the VM’s files stay', async ({ page }) => {
-  await page.goto('/#/');
-  let asked = '';
-  page.once('dialog', (d) => {
-    asked = d.message();
-    void d.dismiss();
-  });
-  await page.getByRole('button', { name: 'Reset all progress' }).click();
-  expect(asked).toContain('Reset all progress?');
-  expect(asked).toContain('The browser VM’s files are not deleted. To delete them, use “Reset environment”');
+test('issue 23: “Reset all progress” says the VM’s files stay, with the flag on only', async ({ page }) => {
+  // Released (issue 24): the flag is on with or without ?vm=1. Switched off: src/components/vmOff.test.tsx.
+  for (const url of ['/?vm=1#/', '/#/']) {
+    await page.goto('about:blank');
+    await page.goto(url);
+    let asked = '';
+    page.once('dialog', (d) => {
+      asked = d.message();
+      void d.dismiss();
+    });
+    await page.getByRole('button', { name: 'Reset all progress' }).click();
+    expect(asked).toContain('Reset all progress?');
+    expect(asked).toContain('The browser VM’s files are not deleted. To delete them, use “Reset environment”');
+  }
 });
