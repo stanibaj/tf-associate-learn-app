@@ -6,6 +6,7 @@ import { PROVIDER_LABEL, exerciseStatus } from '../lib/status';
 import { applyImport, emptyProgress, exportProgress, importProgress, resetProgress, type ImportMode, type SavedProgress } from '../storage/progress';
 import { DOCS } from '../content/docs';
 import { pluginCacheCommand } from '../lib/shell';
+import { vmEnabled } from '../lib/vmFlag';
 import { DocLinks } from './DocLinks';
 import { CommandLine } from './CommandLine';
 import { ImportDialog } from './ImportDialog';
@@ -56,7 +57,8 @@ export function Home() {
   };
 
   const onReset = () => {
-    if (!window.confirm('Reset all progress? Every exercise goes back to not started. This can’t be undone, so export first if you want a copy.')) return;
+    const vmNote = vmEnabled ? ' The browser VM’s files are not deleted. To delete them, use “Reset environment” next to the terminal, on an exercise that runs in the browser (such as E3.1).' : '';
+    if (!window.confirm(`Reset all progress? Every exercise goes back to not started. This can’t be undone, so export first if you want a copy.${vmNote}`)) return;
     resetProgress();
     replace(emptyProgress());
     setMessage('All progress was reset.');

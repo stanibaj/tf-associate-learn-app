@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { OBJECTIVES, type Exercise, type Provider, type Question, type Step, type Variant } from '../content';
 import { allChecksPass, applyToken, newToken, parsePlanSummary, runChecks, type CheckResult } from '../engine';
@@ -11,6 +11,8 @@ import { href } from '../lib/router';
 import { PROVIDER_LABEL, SIGIL, exerciseStatus, providersOf } from '../lib/status';
 import { vmEnabled } from '../lib/vmFlag';
 import type { ExerciseProgress, SavedProgress } from '../storage/progress';
+import { addOldAttempt } from '../storage/vmCleanup';
+import { getPracticeVm } from '../vm';
 import { BrowserVm, RunChoice, useRunIn, useTerminalSession } from './BrowserVm';
 import { CodeBlock } from './CodeBlock';
 import { CopyButton } from './CopyButton';
@@ -23,6 +25,8 @@ import { useProgress } from './ProgressContext';
 import { ProgressPanel, StepNav, type StepNavItem } from './ProgressPanel';
 import { courseOutline } from '../lib/outline';
 import { QuestionView } from './QuestionView';
+import { terminalBusy } from './terminal/busy';
+import { VmCleanUp } from './VmCleanUp';
 
 /** The Docker help applies only to variants that actually use Docker (E8.1's runs remotely). */
 function needsDocker(provider: Provider, variant: Variant): boolean {
@@ -56,9 +60,23 @@ export function ExercisePage({ exercise: ex, focusStep }: { exercise: Exercise; 
 
   const start = () => setRecord((r) => r);
 
+  /** A new attempt was refused because a command was running. */
+  const [busy, setBusy] = useState(false);
+  /** Whether the page shows the VM in place of the learner's machine: not so where the VM can't run. */
+  const inBrowser = useRef(false);
+  const onInBrowser = useCallback((value: boolean) => void (inBrowser.current = value), []);
   const newAttempt = (nextProvider: Provider = provider) => {
+    const inVm = inBrowser.current;
+    const refused = inVm && getPracticeVm().getState().phase === 'ready' && terminalBusy();
+    setBusy(refused);
+    if (refused) return;
     const hasWork = record && (record.stepsPassed.length > 0 || Object.keys(record.predictions).length > 0 || record.status === 'passed');
-    if (hasWork && !window.confirm('Start a new attempt? Your answers for this exercise are cleared and you get a new token. Destroy the resources from this attempt first.')) return;
+    const first = inVm
+      ? 'The folder in the browser VM is moved to ~/tf-practice/.previous, not deleted. You are asked before any container or network is removed.'
+      : 'Destroy the resources from this attempt first.';
+    if (hasWork && !window.confirm(`Start a new attempt? Your answers for this exercise are cleared and you get a new token. ${first}`)) return;
+    // Asked about once the VM runs (VmCleanUp).
+    if (inVm && record) addOldAttempt({ exerciseId: ex.id, token: record.token });
     update((p) => ({ ...p, exercises: { ...p.exercises, [ex.id]: freshAttempt(nextProvider) } }));
   };
 
@@ -131,7 +149,13 @@ export function ExercisePage({ exercise: ex, focusStep }: { exercise: Exercise; 
             </div>
           </div>
         )}
+        {busy && (
+          <p className="feedback change" role="alert">
+            A command is still running in the terminal. Stop it (Ctrl+C) or let it finish, then start the new attempt.
+          </p>
+        )}
       </header>
+      {vmEnabled && <VmCleanUp key={ex.id} exerciseId={ex.id} variant={variant} token={record?.token} />}
 
       {!record ? (
         <section aria-labelledby="start-h">
@@ -148,7 +172,7 @@ export function ExercisePage({ exercise: ex, focusStep }: { exercise: Exercise; 
           </button>
         </section>
       ) : (
-        <Attempt key={`${record.provider}-${record.token}`} exercise={ex} provider={provider} variant={variant} record={record} setRecord={setRecord} focusStep={focusStep} navSlot={navSlot} dockSlot={dockSlot} />
+        <Attempt key={`${record.provider}-${record.token}`} exercise={ex} provider={provider} variant={variant} record={record} setRecord={setRecord} focusStep={focusStep} navSlot={navSlot} dockSlot={dockSlot} onInBrowser={onInBrowser} />
       )}
     </article>
     {vmEnabled && <div className="ex-dock-slot" ref={setDockSlot} />}
@@ -180,10 +204,11 @@ interface AttemptProps {
   focusStep: string | undefined;
   navSlot: HTMLElement | null;
   dockSlot: HTMLElement | null;
+  onInBrowser: (inBrowser: boolean) => void;
 }
 
 /** One attempt. Keyed by provider and token, so its in-memory pastes reset with a new attempt and vanish when the page is left. */
-function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep, navSlot, dockSlot }: AttemptProps) {
+function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep, navSlot, dockSlot, onInBrowser }: AttemptProps) {
   const token = record.token;
   const steps: Step[] = variant?.steps ?? [];
   // Pasted output: memory only, never persisted.
@@ -200,6 +225,7 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
   const files = useMemo(() => (variant?.starterFiles ?? []).map((f) => ({ path: f.path, content: applyToken(f.content, token) })), [variant, token]);
   const vmOffered = vmEnabled && !!variant?.vm;
   const run = useRunIn(vmOffered);
+  useEffect(() => onInBrowser(run.inBrowser), [run.inBrowser, onInBrowser]);
   const starter = useMemo(() => ({ exerciseId: ex.id, token, files }), [ex.id, token, files]);
   const terminal = useTerminalSession(run, starter);
   const previewPorts = variant?.vm?.previewPorts ?? [];

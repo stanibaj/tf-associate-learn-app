@@ -1317,6 +1317,30 @@ h2[tabindex='-1']:focus-visible {
   outline-offset: 4px;
 }
 
+.vm-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+}
+
+.vm-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.vm-dialog h2 {
+  margin-top: 0;
+}
+
+.vm-dialog code {
+  overflow-wrap: anywhere;
+}
+
 .import-dialog {
   width: min(44rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);

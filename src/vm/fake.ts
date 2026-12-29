@@ -9,6 +9,7 @@ export interface FakeVmOptions {
   run?: (command: string, options?: RunOptions) => Partial<Omit<RunResult, 'ms'>>;
   /** What fetch() gives. */
   fetch?: (port: number, path: string) => Response;
+  onDeleteDisk?: () => void;
 }
 
 /**
@@ -109,7 +110,7 @@ export function createFakeHost(options: FakeVmOptions = {}): VmHost {
         stop: async () => {},
       };
     },
-    deleteDisk: async () => {},
+    deleteDisk: async () => options.onDeleteDisk?.(),
   };
 }
 

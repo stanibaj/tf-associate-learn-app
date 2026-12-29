@@ -1,5 +1,5 @@
 import { vmMarkCommand, vmPrepareScript, vmWriteCommand } from '../lib/shell';
-import type { PracticeVm, RunResult } from './types';
+import type { PracticeVm, RunResult, VmState } from './types';
 
 export interface Starter {
   exerciseId: string;
@@ -20,4 +20,15 @@ export async function writeStarter(vm: PracticeVm, { exerciseId, token, files }:
   if ((await run(vmPrepareScript(exerciseId, token))).stdout.trim() === 'keep') return;
   for (const { command, content } of writes) await run(command, content);
   await run(mark);
+}
+
+/** By boot (each has its own ready state), so a write stuck in a broken VM doesn't hold up the next one. */
+const queues = new WeakMap<VmState, Promise<void>>();
+
+/** writeStarter, one at a time: a second one must not move a half-written folder. */
+export function queueStarter(vm: PracticeVm, starter: Starter): Promise<void> {
+  const boot = vm.getState();
+  const next = (queues.get(boot) ?? Promise.resolve()).catch(() => {}).then(() => writeStarter(vm, starter));
+  queues.set(boot, next);
+  return next;
 }
