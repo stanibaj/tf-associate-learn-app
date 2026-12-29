@@ -65,3 +65,17 @@ for (const ex of EXERCISES) {
     });
   }
 }
+
+// Issue #34: the learner ran a console command without knowing what it does.
+describe('issue 34: the E4.6 console command on the data source is explained before it is run', () => {
+  const variants = EXERCISES.find((e) => e.id === 'E4.6')?.variants;
+  it.each([
+    ['docker', 'data.docker_network.shared.driver', 'upper('],
+    ['gcp', 'data.google_compute_network.shared.name', 'replace('],
+  ] as const)('%s', (provider, reference, fn) => {
+    const steps = variants?.[provider]?.steps ?? [];
+    const before = steps[steps.findIndex((s) => s.kind === 'paste' && s.id === 'console-data') - 1];
+    const body = before?.kind === 'instruction' ? before.body : '';
+    for (const part of [reference, fn, 'echo', 'pipe']) expect(body).toContain(part);
+  });
+});

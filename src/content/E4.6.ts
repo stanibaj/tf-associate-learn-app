@@ -112,6 +112,10 @@ export const E4_6: Exercise = {
           explain: '`cidrsubnet(prefix, newbits, netnum)` is the standard way to carve subnets out of a VPC range in a module, without hard-coding each one.',
         },
         {
+          kind: 'instruction',
+          body: 'The next command asks console for the network’s driver, in capital letters. It only evaluates the expression and prints the result; nothing is created or changed.\n\n- `data.docker_network.shared.driver` reads as `data.<type>.<name>.<attribute>`: the `driver` attribute of your data block. Terraform didn’t create this network. The data source read it, and your apply saved what it read in the state.\n- `upper(...)` is a built-in function that returns a string in capital letters. `outputs.tf` uses it in the same way for the `container_label` output.\n- `echo \'...\' |` prints the expression and pipes it into `terraform console`, so you don’t type it at the prompt. The single quotes make your shell pass the expression on exactly as written.',
+        },
+        {
           kind: 'paste',
           id: 'console-data',
           label: 'console: a function on the data source',
@@ -217,6 +221,10 @@ export const E4_6: Exercise = {
           predictId: 'predict-cidr',
           pasteId: 'console-cidr',
           explain: '`cidrsubnet(prefix, newbits, netnum)` is the standard way to carve subnets out of a VPC range in a module, without hard-coding each one. The subnetwork you created uses exactly this expression.',
+        },
+        {
+          kind: 'instruction',
+          body: 'The next command asks console for a new name made from the network’s name, with `shared` swapped for `web`. It only evaluates the expression and prints the result; nothing is renamed or changed.\n\n- `data.google_compute_network.shared.name` reads as `data.<type>.<name>.<attribute>`: the `name` attribute of your data block. Terraform didn’t create this network. The data source read it, and your apply saved what it read in the state.\n- `replace(string, "shared", "web")` is a built-in function that returns the string with every `shared` in it changed to `web`.\n- `echo \'...\' |` prints the expression and pipes it into `terraform console`, so you don’t type it at the prompt. The single quotes make your shell pass the expression on exactly as written, including its double quotes.',
         },
         {
           kind: 'paste',
