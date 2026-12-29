@@ -128,8 +128,8 @@ export function detectOs(userAgent: string): Os {
 }
 
 /**
- * The fewest columns the page's terminal has. Terraform wraps its messages to
- * the terminal's width, and some checks need a phrase on one line. Its own
- * width without a terminal is 78, which the fixtures were recorded near.
+ * The fewest columns the page's terminal has. The VM's terraform wraps its
+ * messages at 78 (vm/rootfs/usr/local/bin/terraform), which this leaves room
+ * for; narrower, and it would split phrases that checks need on one line.
  */
 export const TERMINAL_MIN_COLS = 80;

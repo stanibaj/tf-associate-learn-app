@@ -4,7 +4,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import type { Exercise } from '../src/content/types';
 import { runChecks } from '../src/engine/checks';
 import { applyToken } from '../src/engine/token';
-import { TERMINAL_MIN_COLS, vmFolder, vmMarkCommand, vmPrepareScript, vmWriteCommand } from '../src/lib/shell';
+import { vmFolder, vmMarkCommand, vmPrepareScript, vmWriteCommand } from '../src/lib/shell';
 import { RECIPES } from './recipes';
 
 /**
@@ -12,6 +12,7 @@ import { RECIPES } from './recipes';
  * same disk. One alone: npm run test:vm -- -g "exercise E4.2"
  */
 const root = join(import.meta.dirname, '..');
+const PAGE_COLS = 99;
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
 async function startVm(page: Page) {
@@ -82,11 +83,11 @@ for (const [index, [id, recipe]] of Object.entries(RECIPES).entries()) {
       } else {
         const step = variant.steps.find((s) => s.kind === 'paste' && s.id === action.paste);
         if (step?.kind !== 'paste') throw new Error(`no paste step ${action.paste}`);
-        // The page's command, in a terminal as narrow as the page's can be: Terraform wraps to it.
-        // Some are meant to fail.
+        // The page's command, in a terminal as wide as the page's is in a 1280 px window:
+        // Terraform wraps to the terminal. Some are meant to fail.
         const command = applyToken(step.command, token);
         pasting = command;
-        await ok('cat > /tmp/paste.sh', { input: `stty cols ${TERMINAL_MIN_COLS} rows 24\n${action.env ? `export ${action.env}\n` : ''}${command}\n` });
+        await ok('cat > /tmp/paste.sh', { input: `stty cols ${PAGE_COLS} rows 24\n${action.env ? `export ${action.env}\n` : ''}${command}\n` });
         const { stdout, stderr } = await run(`script -qec 'bash /tmp/paste.sh' /dev/null`);
         const output = stdout + stderr;
         for (const result of runChecks(output, step.checks, { token, format: step.format })) {

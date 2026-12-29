@@ -368,13 +368,20 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   lost. Screen reader mode is on.
 - **Layout.** Beside the instructions from 80rem, docked at the bottom from
   64rem, not offered below that. The terminal has at least 80 columns
-  (`TERMINAL_MIN_COLS`): Terraform wraps its messages to the terminal's width,
-  and narrower ones split phrases that checks need on one line (E6.2, E4.4,
-  E7.2; changed in issue #24). So beside the instructions it is at least 46rem
-  wide, and below 100rem the progress panel sits above the instructions rather
-  than in a column of its own. A panel still too narrow, as with large fonts,
-  scrolls sideways. `vm-tests/exercises.spec.ts` runs every paste command in a
-  terminal of that width.
+  (`TERMINAL_MIN_COLS`). So beside the instructions it is at least 46rem wide,
+  and below 100rem the progress panel sits above the instructions rather than in
+  a column of its own. A panel still too narrow, as with large fonts, scrolls
+  sideways.
+- **Terraform's width** (changed in issue #24). Terraform hard-wraps its
+  messages to the terminal's width, and some checks need a phrase on one line:
+  at 99 columns, a 1280 px window, E4.5's last paste step failed on correct
+  output. In the VM, `terraform` is a wrapper
+  (`vm/rootfs/usr/local/bin/terraform`) that sets a wider terminal to 78 columns
+  for the command, Terraform's own width without a terminal and the one the
+  fixtures were recorded at. The checks are unchanged. A learner's own terminal
+  is not affected by this: there E4.5's check still depends on where the line
+  breaks. `vm-tests/exercises.spec.ts` runs every paste command in a 99-column
+  terminal.
 - **Before Start.** Selecting "Run in browser" requests only the manifest, for
   the size shown (`totalBytes`). unkernel's own `checkSupport()` runs after
   Start (changed in issue #24, so that none of its code loads before); a browser

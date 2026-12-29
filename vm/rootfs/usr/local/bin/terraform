@@ -1,0 +1,19 @@
+#!/bin/bash
+# Terraform hard-wraps its messages to the terminal's width, and a paste step's
+# checks were recorded at its default of 78 columns. The page's terminal is as
+# wide as the window makes it, so Terraform gets 78 here, and the terminal has
+# its own width again afterwards.
+real=/usr/local/libexec/terraform
+columns() { local size; size=$(stty size 2>/dev/null </dev/tty) && echo "${size#* }"; }
+
+width=$(columns)
+# No terminal, or a narrow one: nothing to do.
+[ "${width:-0}" -gt 78 ] || exec "$real" "$@"
+stty cols 78 </dev/tty
+# Ctrl+C goes to Terraform, which gets to stop cleanly; this waits for it.
+trap : INT
+"$real" "$@"
+status=$?
+# Not if the page has resized the terminal in the meantime.
+[ "$(columns)" != 78 ] || stty cols "$width" </dev/tty
+exit "$status"

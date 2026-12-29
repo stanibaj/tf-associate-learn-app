@@ -61,3 +61,55 @@ test('E3.1 in the terminal: commands, nano, and the edit after a reload', async 
 
   expect(problems).toEqual([]);
 });
+
+test('issue 24: a paste step passes with output from a wide terminal', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // Saved progress with the earlier steps done, so the last paste step is open.
+  await page.addInitScript(() => {
+    const done = { answer: 1, correct: true };
+    const predictions = { 'predict-output-error': done, 'predict-json': done, 'predict-ephemeral': done };
+    const attempt = { provider: 'docker', token: 'tfx-vm024', status: 'in-progress', stepsPassed: ['plan-output-error', 'output', 'output-json', 'show'], predictions, conceptCorrect: 0 };
+    localStorage.setItem('tf-associate:progress:v1', JSON.stringify({ version: 1, defaultProvider: 'docker', exercises: { 'E4.5': attempt } }));
+  });
+  await page.goto('/#/exercise/E4.5');
+  await page.locator('.run-choice').getByText('Run in browser').click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(rows(page)).toContainText(/tf-practice\/E4\.5\$/, { timeout: 240_000 });
+
+  await command(page, 'echo "cols=$(tput cols)"', /cols=\d+/);
+  const cols = /cols=(\d+)/.exec((await rows(page).textContent()) ?? '')?.[1] ?? '';
+  // Wider than Terraform's own 78 columns, or this shows nothing.
+  expect(Number(cols)).toBeGreaterThan(90);
+  await command(page, "terraform init >/dev/null && sed -i 's/sensitive   = true/ephemeral   = true/' variables.tf && clear && echo ready", /ready\s*user@/);
+
+  const PLAN = 'terraform plan -no-color';
+  // The last such step: "Plan with the ephemeral variable".
+  await page.getByRole('button', { name: `Insert command into the terminal: ${PLAN}` }).last().click();
+  await page.keyboard.press('Enter');
+  const step = page.locator('li.step', { has: page.getByRole('heading', { name: /Plan with the ephemeral variable/ }) });
+  const output = step.getByRole('button', { name: `Use terminal output for ${PLAN}` });
+  await expect(output).toHaveAccessibleDescription(`Last finished command: ${PLAN} (failed, exit 1)`, { timeout: 120_000 });
+  await output.click();
+  await step.getByRole('button', { name: /^Check/ }).click();
+  await expect(step.getByRole('list', { name: 'Check results' })).toBeVisible();
+  await expect(step.getByRole('list', { name: 'Check results' })).not.toContainText('Fail');
+
+  // The terminal has its own width back.
+  await command(page, 'clear; echo "after=$(tput cols)"', new RegExp(`after=${cols}\\b`));
+});
+
+test('issue 24: Ctrl+C reaches Terraform, and the terminal keeps its width', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/#/exercise/E3.1');
+  await page.getByRole('button', { name: 'Start exercise' }).click();
+  await page.locator('.run-choice').getByText('Run in browser').click();
+  await start(page);
+  await command(page, 'echo "cols=$(tput cols)"', /cols=\d+/);
+  const cols = /cols=(\d+)/.exec((await rows(page).textContent()) ?? '')?.[1] ?? '';
+
+  await command(page, 'terraform init >/dev/null && clear && terraform apply', /Enter a value/);
+  await input(page).focus();
+  await page.keyboard.press('Control+c');
+  await expect(rows(page)).toContainText(/error asking for approval: interrupted[\s\S]*user@/, { timeout: 120_000 });
+  await command(page, 'clear; echo "after=$(tput cols)"', new RegExp(`after=${cols}\\b`));
+});
