@@ -161,6 +161,9 @@ export function ExercisePage({ exercise: ex, focusStep }: { exercise: Exercise; 
         <section aria-labelledby="start-h">
           <h2 id="start-h">Before you start</h2>
           {variant && <Prerequisites variant={variant} />}
+          {vmEnabled && variant?.vm && (
+            <p className="hint">These are for your own machine. “Run in browser”, a choice under Set up on a computer with a recent browser, needs none of them.</p>
+          )}
           {variant && needsDocker(provider, variant) && <DockerHelp />}
           {conceptOnly ? (
             <p>This exercise has questions only: nothing to install or run.</p>

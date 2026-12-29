@@ -76,10 +76,9 @@ test('issue 24: a paste step passes with output from a wide terminal', async ({ 
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(rows(page)).toContainText(/tf-practice\/E4\.5\$/, { timeout: 240_000 });
 
-  await command(page, 'echo "cols=$(tput cols)"', /cols=\d+/);
-  const cols = /cols=(\d+)/.exec((await rows(page).textContent()) ?? '')?.[1] ?? '';
-  // Wider than Terraform's own 78 columns, or this shows nothing.
-  expect(Number(cols)).toBeGreaterThan(90);
+  // How many columns the panel holds depends on the machine's font (82 to 99 at
+  // this window size), so the width that failed is set in the shell.
+  await command(page, 'stty cols 99 && echo "cols=$(tput cols)"', /cols=99\b/);
   await command(page, "terraform init >/dev/null && sed -i 's/sensitive   = true/ephemeral   = true/' variables.tf && clear && echo ready", /ready\s*user@/);
 
   const PLAN = 'terraform plan -no-color';
@@ -95,7 +94,7 @@ test('issue 24: a paste step passes with output from a wide terminal', async ({ 
   await expect(step.getByRole('list', { name: 'Check results' })).not.toContainText('Fail');
 
   // The terminal has its own width back.
-  await command(page, 'clear; echo "after=$(tput cols)"', new RegExp(`after=${cols}\\b`));
+  await command(page, 'clear; echo "after=$(tput cols)"', /after=99\b/);
 });
 
 test('issue 24: Ctrl+C reaches Terraform, and the terminal keeps its width', async ({ page }) => {

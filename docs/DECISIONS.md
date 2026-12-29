@@ -374,8 +374,8 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   sideways.
 - **Terraform's width** (changed in issue #24). Terraform hard-wraps its
   messages to the terminal's width, and some checks need a phrase on one line:
-  at 99 columns, a 1280 px window, E4.5's last paste step failed on correct
-  output. In the VM, `terraform` is a wrapper
+  at 99 columns, a 1280 px window with a narrow monospace font, E4.5's last
+  paste step failed on correct output. In the VM, `terraform` is a wrapper
   (`vm/rootfs/usr/local/bin/terraform`) that sets a wider terminal to 78 columns
   for the command, Terraform's own width without a terminal and the one the
   fixtures were recorded at. The checks are unchanged. A learner's own terminal
