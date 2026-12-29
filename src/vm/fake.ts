@@ -14,10 +14,11 @@ export interface FakeVmOptions {
 
 /**
  * A shell that echoes, and gives run() each line typed; `exit` ends it and
- * `wait` runs until Ctrl+C. It marks commands as the real one does
+ * `wait` runs until Ctrl+C, `tput cols` prints its width. It marks commands as the real one does
  * (lib/terminalCapture.ts). Ctrl+U drops the line.
  */
-function fakeShell(options: FakeVmOptions, { cwd }: ShellOptions = {}): Shell {
+function fakeShell(options: FakeVmOptions, { cwd, cols = 80 }: ShellOptions = {}): Shell {
+  let columns = cols;
   const mark = (body: string) => `\x1b]133;${body}\x07`;
   const prompt = `${mark('A')}fake:${cwd ?? '/'}$ ${mark('B')}`;
   const encoder = new TextEncoder();
@@ -60,7 +61,11 @@ function fakeShell(options: FakeVmOptions, { cwd }: ShellOptions = {}): Shell {
           }
           emit(mark(`C;${btoa(String.fromCharCode(...encoder.encode(`    1  ${line}`)))}`));
           if (line === 'wait') waiting = true;
-          else {
+          else if (line.startsWith('tput cols')) {
+            // With the rest of the line, so a test can tell one answer from the next.
+            emit(`${line.slice('tput cols'.length)}=${columns}\r\n`);
+            done(0);
+          } else {
             const result = options.run?.(line, cwd ? { cwd } : {});
             emit((result?.stdout ?? '').replaceAll('\n', '\r\n'));
             done(result?.exitCode ?? 0);
@@ -69,7 +74,7 @@ function fakeShell(options: FakeVmOptions, { cwd }: ShellOptions = {}): Shell {
         }
       }
     },
-    resize: () => {},
+    resize: (next) => void (columns = next),
     close: () => end(),
     exited,
   };

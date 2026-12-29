@@ -367,7 +367,14 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   back to where the keyboard was; a terminal reads Ctrl+M as Enter, so no key is
   lost. Screen reader mode is on.
 - **Layout.** Beside the instructions from 80rem, docked at the bottom from
-  64rem, not offered below that.
+  64rem, not offered below that. The terminal has at least 80 columns
+  (`TERMINAL_MIN_COLS`): Terraform wraps its messages to the terminal's width,
+  and narrower ones split phrases that checks need on one line (E6.2, E4.4,
+  E7.2; changed in issue #24). So beside the instructions it is at least 46rem
+  wide, and below 100rem the progress panel sits above the instructions rather
+  than in a column of its own. A panel still too narrow, as with large fonts,
+  scrolls sideways. `vm-tests/exercises.spec.ts` runs every paste command in a
+  terminal of that width.
 - **Before Start.** Selecting "Run in browser" requests only the manifest, for
   the size shown (`totalBytes`). unkernel's own `checkSupport()` runs after
   Start (changed in issue #24, so that none of its code loads before); a browser
@@ -476,7 +483,7 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   The one finding in both snapshots is `color-contrast` on strings in the
   highlighted code blocks (`#1a7f37` on `#eef1f6`, 4.48:1 for 4.5:1). It is in
   own-machine mode too, so not from the terminal; left as it is.
-- **The whole VM suite** took 26 minutes (24 tests, 2-core amd64), of CI's
+- **The whole VM suite** took 28 minutes (25 tests, 2-core amd64), of CI’s
   150-minute limit.
 - **Results.**
 

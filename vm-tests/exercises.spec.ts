@@ -4,7 +4,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import type { Exercise } from '../src/content/types';
 import { runChecks } from '../src/engine/checks';
 import { applyToken } from '../src/engine/token';
-import { vmFolder, vmMarkCommand, vmPrepareScript, vmWriteCommand } from '../src/lib/shell';
+import { TERMINAL_MIN_COLS, vmFolder, vmMarkCommand, vmPrepareScript, vmWriteCommand } from '../src/lib/shell';
 import { RECIPES } from './recipes';
 
 /**
@@ -46,11 +46,13 @@ for (const [index, [id, recipe]] of Object.entries(RECIPES).entries()) {
     const dir = vmFolder(id);
     const times: { command: string; ms: number }[] = [];
 
+    let pasting: string | undefined;
     const run = async (command: string, options: { cwd?: string; input?: string } = { cwd: dir }) => {
       const result = await page.evaluate(({ command, options }) => window.vmLab?.run(command, options), { command, options });
       if (!result) throw new Error('the VM is not running');
-      times.push({ command, ms: result.ms });
-      console.log(`${id} ${(result.ms / 1000).toFixed(1)} s  ${command.slice(0, 90)}`);
+      const shown = command.startsWith('script ') ? (pasting ?? command) : command;
+      times.push({ command: shown, ms: result.ms });
+      console.log(`${id} ${(result.ms / 1000).toFixed(1)} s  ${shown.slice(0, 90)}`);
       return result;
     };
     const ok = async (command: string, options?: { cwd?: string; input?: string }) => {
@@ -80,9 +82,12 @@ for (const [index, [id, recipe]] of Object.entries(RECIPES).entries()) {
       } else {
         const step = variant.steps.find((s) => s.kind === 'paste' && s.id === action.paste);
         if (step?.kind !== 'paste') throw new Error(`no paste step ${action.paste}`);
-        // The page's command, with what a terminal would show: both streams. Some are meant to fail.
+        // The page's command, in a terminal as narrow as the page's can be: Terraform wraps to it.
+        // Some are meant to fail.
         const command = applyToken(step.command, token);
-        const { stdout, stderr } = await run(`${action.env ? `export ${action.env}; ` : ''}{ ${command}; } 2>&1`);
+        pasting = command;
+        await ok('cat > /tmp/paste.sh', { input: `stty cols ${TERMINAL_MIN_COLS} rows 24\n${action.env ? `export ${action.env}\n` : ''}${command}\n` });
+        const { stdout, stderr } = await run(`script -qec 'bash /tmp/paste.sh' /dev/null`);
         const output = stdout + stderr;
         for (const result of runChecks(output, step.checks, { token, format: step.format })) {
           expect(result.status, `${action.paste}: ${result.message}\n${output}`).toBe('pass');

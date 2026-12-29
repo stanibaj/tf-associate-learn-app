@@ -109,3 +109,28 @@ test('E3.1 completes through the page, and the preview shows nginx', async ({ pa
   expect(requests.filter((u) => !u.startsWith('blob:') && new URL(u).origin !== origin)).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+test('issue 24: at 1280 px, output Terraform wraps to the terminal passes E6.2’s check', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#/exercise/E6.2');
+  await page.getByRole('button', { name: 'Start exercise' }).click();
+  const token = (await page.locator('.token-value').textContent()) ?? '';
+  await page.locator('.run-choice').getByText('Run in browser').click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(rows(page)).toContainText(/tf-practice\/E6\.2\$/, { timeout: 240_000 });
+
+  await page.getByLabel('to import').fill('1');
+  await page.getByLabel('to add').fill('1');
+  await page.getByLabel('to change').fill('0');
+  await page.getByLabel('to destroy').fill('1');
+  await page.getByRole('button', { name: 'Lock in answer' }).click();
+
+  const plan = 'terraform plan -generate-config-out=generated.tf -no-color';
+  await type(page, `docker run -d --name imported-${token} nginx:stable-alpine`);
+  await type(page, `printf 'import {\\n to = docker_container.imported\\n id = "%s"\\n}\\n' "$(docker inspect --format '{{.Id}}' imported-${token})" > imports.tf`);
+  await type(page, 'terraform init');
+  await finished(page, plan, 'terraform init');
+  const step = await pasteStep(page, plan);
+  await test.info().attach('e6.2-1280.png', { body: await page.screenshot(), contentType: 'image/png' });
+  await expect(step.getByRole('textbox')).toHaveValue(/Terraform has generated configuration and written it to generated\.tf/);
+});

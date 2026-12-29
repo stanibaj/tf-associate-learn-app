@@ -268,6 +268,35 @@ test.describe('on a wide screen', () => {
     await expect(screen(page)).toContainText('fake:/home/user/tf-practice/E3.1$');
   });
 
+  test('issue 24: the terminal has at least 80 columns at every window width', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await setUp(page);
+    await open(page);
+    await startVm(page);
+    // Terraform wraps to the terminal's width, and checks need some phrases on one line.
+    let asked = 0;
+    const columns = async () => {
+      const tag = ` #${++asked}`;
+      await input(page).focus();
+      await page.keyboard.type(`tput cols${tag}\n`);
+      const answer = new RegExp(`${tag}=(\\d+)`);
+      await expect(screen(page)).toContainText(answer);
+      return Number(answer.exec((await screen(page).textContent()) ?? '')?.[1]);
+    };
+    const overflow = () => page.locator('.vm-screen').evaluate((el) => el.scrollWidth - el.clientWidth);
+    for (const width of [1024, 1279, 1280, 1440, 1600, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      // The terminal is refitted before the next frame is painted.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await expect.poll(columns, `${width} px`).toBeGreaterThanOrEqual(80);
+      await expect.poll(overflow, `${width} px: no sideways scrolling`).toBeLessThanOrEqual(0);
+    }
+    // A panel too narrow for them, as with large fonts, scrolls instead.
+    await page.locator('.ex-dock-slot').evaluate((el) => ((el as HTMLElement).style.width = '24rem'));
+    await expect.poll(columns).toBe(80);
+    await expect.poll(overflow).toBeGreaterThan(0);
+  });
+
   test('writes the starter files, keeps the shell across pages, and can open a new one', async ({ page }) => {
     await setUp(page);
     await open(page);
