@@ -133,7 +133,7 @@ export function createVm(host: VmHost): PracticeVm {
     start,
     async probe() {
       try {
-        await host.checkSupport();
+        await host.checkBrowser();
         return await host.downloadSize();
       } catch (error) {
         throw asVmError(error);

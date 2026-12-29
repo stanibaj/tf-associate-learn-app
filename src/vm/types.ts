@@ -105,6 +105,9 @@ export interface BootOptions {
 
 /** What the VM needs from the browser. Every method may throw a VmError. */
 export interface VmHost {
+  /** What the browser itself can tell, without downloading any of unkernel. */
+  checkBrowser(): Promise<void>;
+  /** checkBrowser() and unkernel's own check. Downloads unkernel's code. */
   checkSupport(): Promise<void>;
   /** The most a start downloads, from the manifest alone. */
   downloadSize(): Promise<number>;

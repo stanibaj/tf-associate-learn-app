@@ -18,6 +18,7 @@ export const E7_3: Exercise = {
   concepts: ['terraform workspace new', 'terraform workspace select', 'terraform workspace list', 'terraform.workspace', 'terraform.tfstate.d'],
   variants: {
     docker: {
+      vm: { previewPorts: [8083, 8084] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)', 'Ports 8083 and 8084 free on this machine'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

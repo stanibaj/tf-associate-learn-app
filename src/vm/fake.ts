@@ -82,6 +82,7 @@ export function createFakeHost(options: FakeVmOptions = {}): VmHost {
     if (options.fail === reason) throw new VmError(reason, `fake: ${reason}`);
   };
   return {
+    checkBrowser: async () => {},
     checkSupport: async () => failIf('unsupported-browser'),
     async downloadSize() {
       failIf('files-unavailable');

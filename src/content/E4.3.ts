@@ -20,6 +20,7 @@ export const E4_3: Exercise = {
   concepts: ['count', 'count.index', 'for_each', 'each.key', 'toset', 'resource instance addresses'],
   variants: {
     docker: {
+      vm: { previewPorts: [] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

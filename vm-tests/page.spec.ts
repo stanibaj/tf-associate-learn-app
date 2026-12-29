@@ -36,7 +36,9 @@ async function pasteStep(page: Page, command: string) {
   return step;
 }
 
-test('E3.1 completes through the page, and the preview shows nginx', async ({ page, context, baseURL }) => {
+test('E3.1 completes through the page, and the preview shows nginx', async ({ page, context, baseURL, browserName }) => {
+  // Playwright's WebKit screenshot adds a stylesheet, which our CSP reports.
+  const screenshot = async (name: string) => void (browserName !== 'webkit' && (await page.screenshot({ path: test.info().outputPath(name) })));
   const origin = new URL(baseURL ?? '').origin;
   const requests: string[] = [];
   const problems: string[] = [];
@@ -91,9 +93,9 @@ test('E3.1 completes through the page, and the preview shows nginx', async ({ pa
   const preview = page.getByRole('dialog', { name: 'Preview' });
   await expect(preview.getByRole('status')).toHaveText(/^HTTP 200/, { timeout: 60_000 });
   await expect(preview.locator('iframe').contentFrame().getByRole('heading', { name: 'Welcome to nginx!' })).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath('preview.png') });
+  await screenshot('preview.png');
   await preview.getByRole('button', { name: 'Close' }).click();
-  await page.screenshot({ path: test.info().outputPath('steps.png') });
+  await screenshot('steps.png');
 
   await page.getByText('The container and the local nginx image, because both are in the state').click();
   await page.getByRole('button', { name: 'Lock in answer' }).click();

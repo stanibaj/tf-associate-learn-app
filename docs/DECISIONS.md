@@ -354,8 +354,7 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
 
 ## The terminal on the exercise page (issue #21, 2026-12-28)
 
-- **Flag.** `src/lib/vmFlag.ts`, off by default; `?vm=1` before the `#` turns
-  it on for that page load. The choice is kept in `tf-associate:run-mode:v1`.
+- **Flag.** `src/lib/vmFlag.ts`, on since issue #24 (below). The choice is kept in `tf-associate:run-mode:v1`.
 - **xterm.js 6.0.0 and the CSP.** `style-src` stays `'self'`. xterm.js makes
   `<style>` elements in `Terminal.open()` and sets `style` attributes on spans
   (true colour, minimum contrast), which the CSP blocks, and no renderer or
@@ -369,9 +368,10 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   lost. Screen reader mode is on.
 - **Layout.** Beside the instructions from 80rem, docked at the bottom from
   64rem, not offered below that.
-- **Before Start.** Checking the browser needs unkernel's `checkSupport()`, so
-  its JavaScript (not the kernel or the disk image) loads once "Run in browser"
-  is selected. The size shown is the manifest's `totalBytes`.
+- **Before Start.** Selecting "Run in browser" requests only the manifest, for
+  the size shown (`totalBytes`). unkernel's own `checkSupport()` runs after
+  Start (changed in issue #24, so that none of its code loads before); a browser
+  it refuses then gets its reason and the usual instructions.
 - **One terminal.** It is kept across page changes, so a running command isn't
   cut off. Another exercise or token gets a new shell in its own folder.
   Choosing "Use my own machine" stops the VM.
@@ -426,6 +426,62 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   `disk-unusable` failure. It uses `deleteDisk()`, which deletes nothing while
   another tab has the disk.
 
+## Release of Run in browser (issue #24, 2026-12-29)
+
+- **On by default.** `VM_RELEASED` in `src/lib/vmFlag.ts`; "Use my own machine"
+  stays the default choice. `vm-lab.html` stays: the VM tests drive it.
+- **Exercises.** `vm-tests/exercises.spec.ts` runs each from the starter files
+  to the clean-up, one after another on one disk, and checks every paste step's
+  output from the VM with the exercise's own checks. All 15 passed with no change
+  to the VM image, the checks or the fixtures. Commands run through the VM's API
+  with `-auto-approve` where a learner would answer `yes`; E3.1 through the
+  terminal is `vm-tests/page.spec.ts`. Times: headless Chromium, 2-core amd64,
+  production container.
+- **Reload.** `terraform plan` shows no changes after a reload on E3.1 and on
+  E4.3 (six containers).
+- **Not offered:** E2.1 (needs the live registry: its own error message and an
+  upgrade to provider 4.x), E6.4 (two terminals and a Postgres image), E8.1
+  (HCP Terraform needs the internet), and every GCP variant.
+- **Browsers.** E3.1 and the other E3.1-based VM tests (terminal, reload, New
+  attempt, Reset) in the browsers of Playwright 1.66.1:
+
+  | | Chromium | Firefox | WebKit |
+  | --- | --- | --- | --- |
+  | `e3.1` (bare VM page) | passed | passed | passed |
+  | `page` (exercise page, preview) | passed | passed | passed |
+  | `terminal`, `reset`, `persistence` | passed | passed | passed |
+  | Offered | yes | yes | yes |
+
+  Two tests that launch or need Chromium itself are skipped elsewhere. WebKit
+  takes no screenshots in `page`: Playwright adds a stylesheet for them, which
+  the CSP reports. Firefox and WebKit ran in `mcr.microsoft.com/playwright:v1.66.1-noble`,
+  sharing the app container's network.
+
+  By engine, from the user agent: every browser on iOS counts as WebKit. Real
+  Safari was not tried.
+- **Narrow windows** (under 64rem, so phones) get the reason in place of the
+  choice, and the usual instructions.
+
+- **Results.**
+
+  | Exercise | Result | Slowest command | Preview ports |
+  | --- | --- | --- | --- |
+  | E3.1 | passed | `terraform apply`, 16.7 s | 8080 |
+  | E3.2 | passed | `terraform apply tfplan`, 14.9 s | none |
+  | E4.1 | passed | `terraform destroy`, 7.2 s | none |
+  | E4.2 | passed | `terraform apply`, 16.5 s | 8080 |
+  | E4.3 | passed | `terraform apply`, 14.5 s | none |
+  | E4.4 | passed | `terraform destroy`, 11.2 s | none |
+  | E4.5 | passed | `terraform apply`, 5.5 s | none |
+  | E4.6 | passed | `terraform destroy`, 5.5 s | none |
+  | E5.1 | passed | `terraform apply`, 7.4 s | 8081, 8082 |
+  | E6.1 | passed | `terraform apply`, 5.1 s | none |
+  | E6.2 | passed | `terraform destroy`, 5.1 s | none |
+  | E6.3 | passed | `terraform destroy`, 7.1 s | 8080 |
+  | E7.1 | passed | `terraform apply`, 15.1 s | none |
+  | E7.2 | passed | `terraform validate`, 2.2 s | none |
+  | E7.3 | passed | `terraform destroy`, 5.2 s | 8083, 8084 |
+
 ## Tooling
 
 - TypeScript 6.0 (not 7.x: `typescript-eslint` supports `<6.1`) and ESLint 9
@@ -438,4 +494,4 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
 
 - Firefox and WebKit can't run on this host until their system libraries are
   installed (`sudo npx playwright install-deps`); apart from the browser VM
-  test above, only Chromium was tested so far.
+  tests above, only Chromium was tested so far. CI runs Chromium only.

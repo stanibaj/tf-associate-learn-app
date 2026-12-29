@@ -13,7 +13,7 @@ import { vmEnabled } from '../lib/vmFlag';
 import type { ExerciseProgress, SavedProgress } from '../storage/progress';
 import { addOldAttempt } from '../storage/vmCleanup';
 import { getPracticeVm } from '../vm';
-import { BrowserVm, RunChoice, useRunIn, useTerminalSession } from './BrowserVm';
+import { BrowserVm, RunChoice, VmNote, useRunIn, useTerminalSession } from './BrowserVm';
 import { CodeBlock } from './CodeBlock';
 import { CopyButton } from './CopyButton';
 import { DocLinks } from './DocLinks';
@@ -306,6 +306,8 @@ function Attempt({ exercise: ex, provider, variant, record, setRecord, focusStep
               <BrowserVm run={run} starter={starter} dockSlot={dockSlot} terminal={terminal} previewPorts={previewPorts} onPreview={(port) => setPreview({ port, path: '/' })} />
             </>
           )}
+          {run.inBrowser && <VmNote previews={previewPorts.length > 0} />}
+          {vmEnabled && variant.noVm && <p className="hint">Use your own machine for this exercise: {variant.noVm}</p>}
           {!run.inBrowser && (
             <>
               <Prerequisites variant={variant} />

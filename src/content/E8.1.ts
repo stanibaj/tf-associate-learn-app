@@ -149,7 +149,7 @@ export const E8_1: Exercise = {
   summary: 'Connect a folder to an HCP Terraform workspace with a cloud block, and run plan and apply remotely.',
   minutes: 20,
   concepts: ['HCP Terraform', 'cloud block', 'terraform login', 'CLI-driven run workflow', 'remote execution', 'remote state'],
-  variants: { docker: variant, gcp: variant },
+  variants: { docker: { ...variant, noVm: 'it needs the internet (HCP Terraform), and the browser VM has no network.' }, gcp: variant },
   conceptQuestions: [
     {
       kind: 'single',

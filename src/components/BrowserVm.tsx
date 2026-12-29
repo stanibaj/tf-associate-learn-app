@@ -1,9 +1,10 @@
 /**
  * "Run in browser" on the exercise page: the choice, starting the VM, and the
- * terminal. Shown only with the flag on (src/lib/vmFlag.ts).
+ * terminal. Shown unless the VM is switched off (src/lib/vmFlag.ts).
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { vmTestedIn } from '../lib/vmFlag';
 import { loadRunMode, saveRunMode, type RunMode } from '../storage/runMode';
 import { getPracticeVm, MEMORY_MIB, type VmState } from '../vm';
 import type { Starter } from '../vm/starter';
@@ -18,7 +19,9 @@ type Probe = { kind: 'checking' } | { kind: 'ok'; bytes: number } | { kind: 'no'
 export interface RunIn {
   mode: RunMode;
   choose(mode: RunMode): void;
-  /** Whether the VM can be offered here. */
+  /** Why the choice isn't offered in this browser or window at all. */
+  unavailable: string | undefined;
+  /** Whether the VM can run here. */
   probe: Probe;
   state: VmState;
   /** The VM takes the place of the learner's machine. */
@@ -48,17 +51,27 @@ export function useRunIn(offered: boolean): RunIn {
     };
   }, [asking, vm]);
 
-  const probe: Probe = !wide ? { kind: 'no', why: 'The browser VM needs a window at least 64rem (usually 1024 pixels) wide.' } : idle ? probed : { kind: 'ok', bytes: 0 };
+  const unavailable = !vmTestedIn(navigator.userAgent)
+    ? 'It was not tested in this browser.'
+    : !wide
+      ? 'The browser VM needs a window at least 64rem (usually 1024 pixels) wide, so not a phone.'
+      : undefined;
+  // Some of this only unkernel's own check can tell, after Start.
+  const unsupported = state.phase === 'failed' && state.reason === 'unsupported-browser';
+  const probe: Probe = unsupported ? { kind: 'no', why: state.message } : idle ? probed : { kind: 'ok', bytes: 0 };
   const choose = (next: RunMode) => {
     setMode(next);
     saveRunMode(next);
     // Frees its memory. What was done in it is saved.
     if (next === 'own') void vm.stop();
   };
-  return { mode, choose, probe, state, inBrowser: offered && mode === 'browser' && probe.kind !== 'no' };
+  return { mode, choose, unavailable, probe, state, inBrowser: offered && mode === 'browser' && !unavailable && probe.kind !== 'no' };
 }
 
+const notHere = (why: string) => `Running in the browser isn’t possible here. ${why} Follow the instructions for your own machine.`;
+
 export function RunChoice({ run }: { run: RunIn }) {
+  if (run.unavailable) return <p className="feedback change run-unavailable">{notHere(run.unavailable)}</p>;
   return (
     <fieldset className="run-choice">
       <legend>Where to run the commands</legend>
@@ -110,6 +123,17 @@ interface BrowserVmProps {
   onPreview: (port: number) => void;
 }
 
+/** The steps are written for the learner's own machine: what differs in the VM, said once. */
+export function VmNote({ previews }: { previews: boolean }) {
+  return (
+    <p className="hint">
+      The steps are written for your own machine. In the browser, the terminal is already in this exercise’s folder with the starter files, so there is nothing to install, create or download, and <code>terraform init</code> takes
+      providers from a copy in the VM. Edit files with <code>nano</code> or <code>vi</code>.{previews && ' To see a localhost address, use its link or “Open preview”: your browser’s own address bar doesn’t reach the VM.'} Files in
+      the browser VM stay in this browser, which can clear them, and are never sent.
+    </p>
+  );
+}
+
 /** Set up in browser mode: start the VM, watch it start, and reach the terminal. */
 export function BrowserVm({ run, starter, dockSlot, terminal, previewPorts, onPreview }: BrowserVmProps) {
   const vm = getPracticeVm();
@@ -133,11 +157,11 @@ export function BrowserVm({ run, starter, dockSlot, terminal, previewPorts, onPr
     wasReady.current = state.phase === 'ready';
   }, [state.phase]);
 
-  if (run.mode !== 'browser') return null;
+  if (run.mode !== 'browser' || run.unavailable) return null;
   if (probe.kind === 'no') {
     return (
       <p className="feedback change" role="status">
-        Running in the browser isn’t possible here. {probe.why} Follow the instructions for your own machine.
+        {notHere(probe.why)}
       </p>
     );
   }

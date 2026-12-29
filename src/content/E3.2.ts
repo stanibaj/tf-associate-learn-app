@@ -18,6 +18,7 @@ export const E3_2: Exercise = {
   concepts: ['terraform plan -out', 'saved plan', 'terraform apply <planfile>', 'stale plan', 'forces replacement'],
   variants: {
     docker: {
+      vm: { previewPorts: [] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

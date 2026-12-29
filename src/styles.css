@@ -1417,6 +1417,10 @@ h2[tabindex='-1']:focus-visible {
   margin: 0 0 1rem;
 }
 
+.feedback.run-unavailable {
+  margin: 0 0 1rem;
+}
+
 .vm-panel {
   margin: 0 0 1.25rem;
 }

@@ -17,6 +17,7 @@ export const E7_2: Exercise = {
   concepts: ['terraform fmt', 'terraform fmt -check', 'terraform validate', 'TF_LOG', 'reading error messages'],
   variants: {
     docker: {
+      vm: { previewPorts: [] },
       prerequisites: ['Terraform 1.12 (`terraform version`)', 'Internet access to registry.terraform.io (init downloads the provider)'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

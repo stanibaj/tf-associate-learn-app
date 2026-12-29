@@ -18,6 +18,7 @@ export const E6_4: Exercise = {
   concepts: ['backend block', 'pg backend', 'terraform init -migrate-state', 'state locking', 'terraform force-unlock'],
   variants: {
     docker: {
+      noVm: 'it needs two terminals and a Postgres image that isn’t in the browser VM.',
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)', 'Port 15432 free on this machine', 'Two terminal windows for the locking step'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

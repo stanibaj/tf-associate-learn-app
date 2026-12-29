@@ -18,6 +18,7 @@ export const E4_4: Exercise = {
   concepts: ['implicit dependency', 'depends_on', 'prevent_destroy', 'ignore_changes', 'create_before_destroy', 'lifecycle'],
   variants: {
     docker: {
+      vm: { previewPorts: [] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

@@ -27,6 +27,7 @@ export const E2_1: Exercise = {
   concepts: ['required_providers', 'provider source address', 'version constraints', '~>', '.terraform.lock.hcl', 'terraform init -upgrade'],
   variants: {
     docker: {
+      noVm: 'it needs the live Terraform registry, and the browser VM has no network.',
       prerequisites: ['Terraform 1.12 (`terraform version`)', 'Internet access to registry.terraform.io (init downloads the provider)'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },
