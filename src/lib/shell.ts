@@ -126,3 +126,10 @@ export function pluginCacheCommand(os: Os): string {
 export function detectOs(userAgent: string): Os {
   return /Windows/i.test(userAgent) ? 'windows' : 'unix';
 }
+
+/**
+ * The fewest columns the page's terminal has. Terraform wraps its messages to
+ * the terminal's width, and some checks need a phrase on one line. Its own
+ * width without a terminal is 78, which the fixtures were recorded near.
+ */
+export const TERMINAL_MIN_COLS = 80;

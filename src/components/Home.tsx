@@ -67,7 +67,10 @@ export function Home() {
   return (
     <div>
       <h1>Terraform Associate (004) practice</h1>
-      <p className="lede">Hands-on exercises you run in your own terminal. Predict what Terraform will do, run it, paste the real output back, and the page checks it. Nothing you paste leaves this browser.</p>
+      <p className="lede">
+        Hands-on exercises you run {vmEnabled ? 'on your own machine or, for most Docker exercises, in a Linux terminal in your browser' : 'in your own terminal'}. Predict what Terraform will do, run it, paste the real output back, and
+        the page checks it. Nothing you paste leaves this browser.
+      </p>
 
       <div className="overall">
         <div className="meter-label">
@@ -120,6 +123,12 @@ export function Home() {
 
           <section className="panel" aria-labelledby="setup-h">
             <h2 id="setup-h">Setup checklist</h2>
+            {vmEnabled && (
+              <p className="hint">
+                Docker and Terraform need installing only for “Use my own machine”. Most Docker exercises can also use “Run in browser”, under Set up, on a computer with a recent browser. Files in the browser VM stay in this browser,
+                can be cleared by the browser, and are never sent.
+              </p>
+            )}
             <ul className="checklist">
               {SETUP.map((s) => (
                 <li key={s.id}>

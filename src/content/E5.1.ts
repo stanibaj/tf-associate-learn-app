@@ -28,6 +28,7 @@ export const E5_1: Exercise = {
   concepts: ['module block', 'local module source', 'module inputs and outputs', 'module.<name>.<output>', 'terraform init installs modules'],
   variants: {
     docker: {
+      vm: { previewPorts: [8081, 8082] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)', 'Ports 8081 and 8082 free on this machine'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

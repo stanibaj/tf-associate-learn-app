@@ -18,6 +18,7 @@ export const E6_3: Exercise = {
   concepts: ['drift', 'refresh', 'terraform apply -refresh-only', 'state', 'terraform state list'],
   variants: {
     docker: {
+      vm: { previewPorts: [8080] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)', 'Port 8080 free on this machine'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

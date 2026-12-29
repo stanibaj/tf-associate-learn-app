@@ -24,6 +24,7 @@ export const E4_1: Exercise = {
   concepts: ['input variables', 'terraform.tfvars', '*.auto.tfvars', 'TF_VAR_ environment variables', '-var', 'variable precedence', 'outputs'],
   variants: {
     docker: {
+      vm: { previewPorts: [] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)', 'A POSIX shell (bash or zsh) for `export`'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

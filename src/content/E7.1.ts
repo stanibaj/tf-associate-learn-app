@@ -18,6 +18,7 @@ export const E7_1: Exercise = {
   concepts: ['-replace', 'forced replacement', 'terraform taint (deprecated)', 'terraform untaint'],
   variants: {
     docker: {
+      vm: { previewPorts: [] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

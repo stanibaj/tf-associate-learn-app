@@ -18,6 +18,7 @@ export const E6_2: Exercise = {
   concepts: ['import block', 'terraform plan -generate-config-out', 'reviewing generated configuration', 'Plan: 1 to import'],
   variants: {
     docker: {
+      vm: { previewPorts: [] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

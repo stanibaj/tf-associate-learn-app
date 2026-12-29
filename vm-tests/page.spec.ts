@@ -36,7 +36,9 @@ async function pasteStep(page: Page, command: string) {
   return step;
 }
 
-test('E3.1 completes through the page, and the preview shows nginx', async ({ page, context, baseURL }) => {
+test('E3.1 completes through the page, and the preview shows nginx', async ({ page, context, baseURL, browserName }) => {
+  // Playwright's WebKit screenshot adds a stylesheet, which our CSP reports.
+  const screenshot = async (name: string) => void (browserName !== 'webkit' && (await page.screenshot({ path: test.info().outputPath(name) })));
   const origin = new URL(baseURL ?? '').origin;
   const requests: string[] = [];
   const problems: string[] = [];
@@ -91,9 +93,9 @@ test('E3.1 completes through the page, and the preview shows nginx', async ({ pa
   const preview = page.getByRole('dialog', { name: 'Preview' });
   await expect(preview.getByRole('status')).toHaveText(/^HTTP 200/, { timeout: 60_000 });
   await expect(preview.locator('iframe').contentFrame().getByRole('heading', { name: 'Welcome to nginx!' })).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath('preview.png') });
+  await screenshot('preview.png');
   await preview.getByRole('button', { name: 'Close' }).click();
-  await page.screenshot({ path: test.info().outputPath('steps.png') });
+  await screenshot('steps.png');
 
   await page.getByText('The container and the local nginx image, because both are in the state').click();
   await page.getByRole('button', { name: 'Lock in answer' }).click();
@@ -106,4 +108,29 @@ test('E3.1 completes through the page, and the preview shows nginx', async ({ pa
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/docker_container|Plan:|Destroy complete|format_version/);
   expect(requests.filter((u) => !u.startsWith('blob:') && new URL(u).origin !== origin)).toEqual([]);
   expect(problems).toEqual([]);
+});
+
+test('issue 24: at 1280 px, output Terraform wraps to the terminal passes E6.2’s check', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#/exercise/E6.2');
+  await page.getByRole('button', { name: 'Start exercise' }).click();
+  const token = (await page.locator('.token-value').textContent()) ?? '';
+  await page.locator('.run-choice').getByText('Run in browser').click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(rows(page)).toContainText(/tf-practice\/E6\.2\$/, { timeout: 240_000 });
+
+  await page.getByLabel('to import').fill('1');
+  await page.getByLabel('to add').fill('1');
+  await page.getByLabel('to change').fill('0');
+  await page.getByLabel('to destroy').fill('1');
+  await page.getByRole('button', { name: 'Lock in answer' }).click();
+
+  const plan = 'terraform plan -generate-config-out=generated.tf -no-color';
+  await type(page, `docker run -d --name imported-${token} nginx:stable-alpine`);
+  await type(page, `printf 'import {\\n to = docker_container.imported\\n id = "%s"\\n}\\n' "$(docker inspect --format '{{.Id}}' imported-${token})" > imports.tf`);
+  await type(page, 'terraform init');
+  await finished(page, plan, 'terraform init');
+  const step = await pasteStep(page, plan);
+  await test.info().attach('e6.2-1280.png', { body: await page.screenshot(), contentType: 'image/png' });
+  await expect(step.getByRole('textbox')).toHaveValue(/Terraform has generated configuration and written it to generated\.tf/);
 });

@@ -19,6 +19,7 @@ export const E4_2: Exercise = {
   concepts: ['variable validation', 'precondition', 'check block', 'custom conditions', 'lifecycle'],
   variants: {
     docker: {
+      vm: { previewPorts: [8080] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)', 'Port 8080 free on this machine'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

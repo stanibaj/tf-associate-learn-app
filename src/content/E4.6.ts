@@ -20,6 +20,7 @@ export const E4_6: Exercise = {
   concepts: ['data sources', 'data.<type>.<name>', 'built-in functions', 'terraform console', 'cidrsubnet', 'format', 'upper'],
   variants: {
     docker: {
+      vm: { previewPorts: [] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

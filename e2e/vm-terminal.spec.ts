@@ -82,27 +82,43 @@ async function startVm(page: Page) {
   await expect(screen(page)).toContainText('fake:/home/user/tf-practice/E3.1$');
 }
 
-test('without ?vm=1 there is no VM option, whatever was chosen before', async ({ page }) => {
+test('issue 24: without any parameter E3.1 offers both, with “Use my own machine” chosen, and loads nothing for the VM', async ({ page, viewport }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(new URL(r.url()).pathname));
   await setUp(page);
-  await page.addInitScript((key) => localStorage.setItem(key, 'browser'), RUN_MODE_KEY);
-  await page.goto('/#/exercise/E3.1?vm=1');
-  await page.goto('/#/exercise/E3.1');
+  for (const hash of ['#/', '#/exercises', '#/exercise/E3.1']) {
+    await page.goto(`/${hash}`);
+    await page.waitForLoadState('networkidle');
+  }
   await expect(prerequisites(page)).toBeVisible();
-  await expect(inBrowser(page)).toHaveCount(0);
+  if ((viewport?.width ?? 0) >= 1024) {
+    await expect(onOwn(page)).toBeChecked();
+    await expect(inBrowser(page)).not.toBeChecked();
+  } else {
+    await expect(inBrowser(page)).toHaveCount(0);
+    await expect(page.getByText('needs a window at least 64rem')).toBeVisible();
+  }
+  expect(requests.filter((p) => p.startsWith('/vm/') || /unkernel|\/assets\/(web|session)-/.test(p))).toEqual([]);
 });
 
 test('no choice on exercises the VM does not support, or on GCP', async ({ page }) => {
   await setUp(page);
-  for (const id of ['E3.2', 'E8.1']) {
-    await open(page, id);
+  for (const [id, why] of [
+    ['E2.1', 'live Terraform registry'],
+    ['E6.4', 'two terminals'],
+    ['E8.1', 'HCP Terraform'],
+  ] as const) {
+    await page.goto(`/#/exercise/${id}`);
+    // E8.1 has an attempt already.
+    if (id !== 'E8.1') await page.getByRole('button', { name: 'Start exercise' }).click();
     await expect(prerequisites(page)).toBeVisible();
+    await expect(page.getByText(`Use your own machine for this exercise`)).toContainText(why);
     await expect(inBrowser(page)).toHaveCount(0);
   }
   await open(page);
-  await expect(inBrowser(page)).toBeVisible();
   await page.getByRole('radio', { name: 'GCP' }).check({ force: true });
   await expect(prerequisites(page)).toBeVisible();
-  await expect(inBrowser(page)).toHaveCount(0);
+  await expect(page.locator('.run-choice')).toHaveCount(0);
 });
 
 test.describe('on a wide screen', () => {
@@ -252,6 +268,35 @@ test.describe('on a wide screen', () => {
     await expect(screen(page)).toContainText('fake:/home/user/tf-practice/E3.1$');
   });
 
+  test('issue 24: the terminal has at least 80 columns at every window width', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await setUp(page);
+    await open(page);
+    await startVm(page);
+    // Terraform wraps to the terminal's width, and checks need some phrases on one line.
+    let asked = 0;
+    const columns = async () => {
+      const tag = ` #${++asked}`;
+      await input(page).focus();
+      await page.keyboard.type(`tput cols${tag}\n`);
+      const answer = new RegExp(`${tag}=(\\d+)`);
+      await expect(screen(page)).toContainText(answer);
+      return Number(answer.exec((await screen(page).textContent()) ?? '')?.[1]);
+    };
+    const overflow = () => page.locator('.vm-screen').evaluate((el) => el.scrollWidth - el.clientWidth);
+    for (const width of [1024, 1279, 1280, 1440, 1600, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      // The terminal is refitted before the next frame is painted.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await expect.poll(columns, `${width} px`).toBeGreaterThanOrEqual(80);
+      await expect.poll(overflow, `${width} px: no sideways scrolling`).toBeLessThanOrEqual(0);
+    }
+    // A panel too narrow for them, as with large fonts, scrolls instead.
+    await page.locator('.ex-dock-slot').evaluate((el) => ((el as HTMLElement).style.width = '24rem'));
+    await expect.poll(columns).toBe(80);
+    await expect.poll(overflow).toBeGreaterThan(0);
+  });
+
   test('writes the starter files, keeps the shell across pages, and can open a new one', async ({ page }) => {
     await setUp(page);
     await open(page);
@@ -293,6 +338,27 @@ test.describe('on a wide screen', () => {
     await expect(page.getByText("This browser can't run the VM")).toBeVisible();
     await expect(prerequisites(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+  });
+
+  test('issue 24: a browser that only unkernel’s check refuses, after Start, gets the usual instructions', async ({ page }) => {
+    await setUp(page);
+    await open(page);
+    await failWith(page, 'unsupported-browser');
+    await choose(page, 'Run in browser');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(page.getByText('Running in the browser isn’t possible here.')).toContainText('fake: unsupported-browser');
+    await expect(prerequisites(page)).toBeVisible();
+  });
+
+  test('issue 24: the steps’ note and several preview buttons', async ({ page }) => {
+    await setUp(page);
+    await page.goto('/#/exercise/E5.1');
+    await page.getByRole('button', { name: 'Start exercise' }).click();
+    await choose(page, 'Run in browser');
+    await expect(page.getByText('The steps are written for your own machine.')).toContainText('never sent');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(terminal(page).getByRole('button', { name: 'Open preview of port 8081' })).toBeVisible();
+    await expect(terminal(page).getByRole('button', { name: 'Open preview of port 8082' })).toBeVisible();
   });
 
   test('says why when the VM files are missing', async ({ page }) => {
@@ -453,8 +519,9 @@ test.describe('issue 22: Insert, terminal output and preview', () => {
 test('a narrow screen gets the reason and the usual instructions', async ({ page, viewport }) => {
   test.skip((viewport?.width ?? 0) >= 1024, 'phone only');
   await setUp(page);
+  await page.addInitScript((key) => localStorage.setItem(key, 'browser'), RUN_MODE_KEY);
   await open(page);
-  await choose(page, 'Run in browser');
   await expect(page.getByText('needs a window at least 64rem')).toBeVisible();
   await expect(prerequisites(page)).toBeVisible();
+  await expect(inBrowser(page)).toHaveCount(0);
 });

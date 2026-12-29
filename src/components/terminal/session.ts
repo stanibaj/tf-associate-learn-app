@@ -7,7 +7,7 @@
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal, type ITheme } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
-import { vmFolder } from '../../lib/shell';
+import { TERMINAL_MIN_COLS, vmFolder } from '../../lib/shell';
 import { createCapture, type CaptureState } from '../../lib/terminalCapture';
 import { getPracticeVm, type Shell } from '../../vm';
 import { queueStarter, type Starter } from '../../vm/starter';
@@ -72,6 +72,11 @@ function createSession(starter: Starter): TerminalSession {
   });
   const fit = new FitAddon();
   term.loadAddon(fit);
+  /** fit.fit(), but never narrower than TERMINAL_MIN_COLS: a narrower panel scrolls sideways. */
+  const refit = () => {
+    const size = fit.proposeDimensions();
+    if (size && !Number.isNaN(size.cols) && !Number.isNaN(size.rows)) term.resize(Math.max(size.cols, TERMINAL_MIN_COLS), size.rows);
+  };
 
   let status: SessionStatus = { phase: 'opening', shell: 'starting' };
   const listeners = new Set<() => void>();
@@ -141,7 +146,7 @@ function createSession(starter: Starter): TerminalSession {
       container.append(element);
       if (!term.element) openWithoutStyleElements(() => term.open(element));
       term.textarea?.setAttribute('aria-describedby', describedBy);
-      const resized = new ResizeObserver(() => fit.fit());
+      const resized = new ResizeObserver(refit);
       resized.observe(element);
       return () => {
         resized.disconnect();

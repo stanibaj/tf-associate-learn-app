@@ -61,11 +61,17 @@ export function browserHost(): VmHost {
     if (!ended) hung = { ended: end, reason };
   }
 
+  async function checkBrowser() {
+    if (!navigator.locks || typeof indexedDB === 'undefined') {
+      throw new VmError('unsupported-browser', "This browser can't run the VM: it lacks Web Locks or IndexedDB (or the page isn't served over HTTPS).");
+    }
+  }
+
   return {
+    checkBrowser,
+
     async checkSupport() {
-      if (!navigator.locks || typeof indexedDB === 'undefined') {
-        throw new VmError('unsupported-browser', "This browser can't run the VM: it lacks Web Locks or IndexedDB (or the page isn't served over HTTPS).");
-      }
+      await checkBrowser();
       const support = await (await loadUnkernel()).checkSupport();
       if (!support.ok) throw new VmError('unsupported-browser', `This browser can't run the VM: ${support.problems.join(' ')}`);
     },
@@ -200,7 +206,7 @@ export function browserHost(): VmHost {
       if (either.aborted) throw either.reason;
       if (error instanceof VmError) throw error;
       const stage = error instanceof BootError ? error.stage : 'boot';
-      const reason: VmFailure = stage === 'download' || stage === 'compile' ? 'files-unavailable' : stage === 'support' || stage === 'memory' ? 'unsupported-browser' : 'vm-error';
+      const reason: VmFailure = stage === 'download' || stage === 'compile' ? 'files-unavailable' : stage === 'support' ? 'unsupported-browser' : 'vm-error';
       throw new VmError(reason, `The VM did not start: ${messageOf(error)}`);
     } finally {
       phase = 'over';

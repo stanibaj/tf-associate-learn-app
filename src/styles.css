@@ -1417,6 +1417,10 @@ h2[tabindex='-1']:focus-visible {
   margin: 0 0 1rem;
 }
 
+.feedback.run-unavailable {
+  margin: 0 0 1rem;
+}
+
 .vm-panel {
   margin: 0 0 1.25rem;
 }
@@ -1467,14 +1471,15 @@ h2[tabindex='-1']:focus-visible {
   margin-bottom: 0.35rem;
 }
 
+/* Sideways scrolling only if the panel can't hold the terminal's fewest columns. */
 .vm-screen {
   flex: 1;
   min-height: 0;
+  overflow: auto hidden;
 }
 
 .vm-xterm {
   height: 100%;
-  overflow: hidden;
 }
 
 .vm-screen:focus-within {
@@ -1525,17 +1530,54 @@ main:has(.vm-dock) .ex-aside {
     max-height: calc(100vh - 2rem);
   }
 
+  /* 46rem holds the terminal's 80 columns. The progress panel goes above the instructions. */
   .ex-layout:has(.vm-dock) {
-    grid-template-columns: 15rem minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(46rem, 1fr);
+    grid-template-rows: auto 1fr;
     gap: 1.5rem;
   }
 
+  .ex-layout:has(.vm-dock) > .ex-aside {
+    grid-area: 1 / 1;
+    position: static;
+    max-height: 12rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .ex-layout:has(.vm-dock) > article {
+    grid-area: 2 / 1;
+  }
+
   .ex-dock-slot {
+    grid-area: 1 / 2 / span 2;
     position: sticky;
     inset: auto;
     top: 1rem;
     height: calc(100vh - 2rem);
     padding: 0;
+  }
+}
+
+/* Room for the progress panel in a column of its own too. */
+@media (min-width: 100rem) {
+  .ex-layout:has(.vm-dock) {
+    grid-template-columns: 15rem minmax(0, 1fr) minmax(46rem, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .ex-layout:has(.vm-dock) > .ex-aside {
+    grid-area: 1 / 1;
+    position: sticky;
+    max-height: calc(100vh - 2rem);
+    border-bottom: 0;
+  }
+
+  .ex-layout:has(.vm-dock) > article {
+    grid-area: 1 / 2;
+  }
+
+  .ex-dock-slot {
+    grid-area: 1 / 3;
   }
 }
 

@@ -22,6 +22,7 @@ export const E4_5: Exercise = {
   concepts: ['sensitive variables', 'sensitive outputs', 'terraform output -json', 'secrets in state', 'ephemeral variables'],
   variants: {
     docker: {
+      vm: { previewPorts: [] },
       prerequisites: ['Docker running (`docker ps` works without sudo)', 'Terraform 1.12 (`terraform version`)'],
       starterFiles: [
         { path: 'terraform.tf', content: terraformTf },

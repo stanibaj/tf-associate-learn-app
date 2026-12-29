@@ -37,6 +37,16 @@ describe('catalogue schema', () => {
     expect(EXERCISES.length).toBe(rows.length);
   });
 
+  it('issue 24: E2.1, E6.4, E8.1 and GCP variants are not marked as supported in the browser VM', () => {
+    for (const ex of EXERCISES) {
+      expect(ex.variants.gcp?.vm, `${ex.id} gcp`).toBeUndefined();
+      if (['E2.1', 'E6.4', 'E8.1'].includes(ex.id)) {
+        expect(ex.variants.docker?.vm, ex.id).toBeUndefined();
+        expect(ex.variants.docker?.noVm, `${ex.id} says why`).toBeTruthy();
+      }
+    }
+  });
+
   for (const ex of EXERCISES) {
     describe(ex.id, () => {
       const check = (q: Question) => {

@@ -323,7 +323,8 @@ test('issue 23: where the VM can’t run, New attempt is as on your own machine'
 test('issue 23: “Reset all progress” says the VM’s files stay, with the flag on only', async ({ page }) => {
   for (const [url, mentioned] of [
     ['/?vm=1#/', true],
-    ['/#/', false],
+    // Released (issue 24): on without ?vm=1 too. Switched off: src/components/vmOff.test.tsx.
+    ['/#/', true],
   ] as const) {
     await page.goto('about:blank');
     await page.goto(url);

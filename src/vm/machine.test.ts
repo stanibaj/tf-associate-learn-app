@@ -1,5 +1,5 @@
 /** The real browserHost() over a mocked unkernel: its time limits. */
-import type { CreateKernelOptions } from 'unkernel';
+import { BootError, type CreateKernelOptions } from 'unkernel';
 import { createVm } from './controller';
 import { browserHost } from './machine';
 
@@ -196,6 +196,17 @@ describe("browser VM's time limits", () => {
     const asked = dying.exec.mock.calls.length;
     await advance(5);
     expect(dying.exec).toHaveBeenCalledTimes(asked);
+  });
+
+  it.each([
+    ['memory', 'vm-error'],
+    ['support', 'unsupported-browser'],
+  ])('reports a failure at the "%s" boot stage as "%s"', async (stage, reason) => {
+    // Out of memory can pass: only a browser that lacks something is "unsupported", with no Retry.
+    createKernel.mockRejectedValueOnce(Object.assign(new (BootError as unknown as new (message: string) => Error)('no'), { stage }));
+    const { vm, started } = await starting();
+    await started;
+    expect(vm.getState()).toMatchObject({ phase: 'failed', reason });
   });
 
   /** A running VM that then stops answering: neither the save nor stop() settles. */
