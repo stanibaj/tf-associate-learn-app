@@ -4,9 +4,11 @@
  * every paste step with the command the page shows. The checks are the
  * exercise's own (src/content/).
  */
+type Command = { sh: string; again?: RegExp };
+
 export type Action =
-  /** A command that has to succeed. */
-  | { sh: string }
+  /** A command that has to succeed; run once more if it fails with `again`. */
+  | Command
   /** The paste step's command; its output has to pass the step's checks. */
   | { paste: string; env?: string }
   /** The learner's edit: `file` becomes this reference solution. */
@@ -21,6 +23,18 @@ export type Action =
 const INIT = { sh: 'terraform init -no-color' };
 const APPLY = { sh: 'terraform apply -auto-approve -no-color' };
 const DESTROY = { sh: 'terraform destroy -auto-approve -no-color' };
+
+/**
+ * E4.3, removing "b" from the count list: Terraform creates the new by_count[1]
+ * as "c" while it may still be removing the old by_count[2] of that name. A
+ * learner gets this on a real machine too, and applies again.
+ */
+const NAME_STILL_IN_USE = /Conflict\. The container name "\/count-[^"]+-c" is already in use/;
+
+export async function runCommand<R extends { exitCode: number | null; stdout: string; stderr: string }>(run: (command: string) => Promise<R>, { sh, again }: Command): Promise<R> {
+  const result = await run(sh);
+  return result.exitCode !== 0 && again?.test(result.stdout + result.stderr) ? run(sh) : result;
+}
 
 const solution = (id: string, file: string) => `scripts/record/solutions/${id}-docker/${file}`;
 const fixture = (id: string, file: string) => `fixtures/${id}/docker/solution/${file}`;
@@ -85,7 +99,7 @@ export const RECIPES: Record<string, (token: string) => Action[]> = {
     { paste: 'state-list' },
     { sh: `sed -i 's/^count_names = .*/count_names = ["a", "c"]/' terraform.tfvars` },
     { paste: 'plan-count' },
-    APPLY,
+    { ...APPLY, again: NAME_STILL_IN_USE },
     { sh: `sed -i 's/^each_names  = .*/each_names  = ["a", "c"]/' terraform.tfvars` },
     { paste: 'plan-each' },
     APPLY,

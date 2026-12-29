@@ -15,7 +15,7 @@ for deb in "$dl"/debs/*.deb; do
 done
 
 cp -a /src/rootfs/. "$r/"
-chmod 755 "$r/usr/local/sbin/kw-init" "$r/usr/local/sbin/practice-boot" "$r/usr/local/bin/practice-save" "$r/usr/local/libexec/kw-docker-runtime"
+chmod 755 "$r/usr/local/sbin/kw-init" "$r/usr/local/sbin/practice-boot" "$r/usr/local/bin/practice-save" "$r/usr/local/bin/terraform" "$r/usr/local/libexec/kw-docker-runtime"
 
 # What the skipped maintainer scripts (update-alternatives) would have linked.
 ln -sf vim.tiny "$r/usr/bin/vi"
@@ -41,7 +41,8 @@ printf '127.0.0.1\tlocalhost\n127.0.1.1\tpractice\n' > "$r/etc/hosts"
 # Terraform and the provider mirror (unpacked layout, so init only links it).
 mkdir -p /tmp/work/terraform
 unzip -q "$dl/terraform.zip" -d /tmp/work/terraform
-install -m 755 /tmp/work/terraform/terraform "$r/usr/local/bin/terraform"
+# Behind a wrapper (rootfs/usr/local/bin/terraform).
+install -D -m 755 /tmp/work/terraform/terraform "$r/usr/local/libexec/terraform"
 mirror() { # ZIP NAMESPACE/TYPE VERSION
 	local d="$r/usr/share/terraform/providers/registry.terraform.io/$2/$3/linux_arm64"
 	mkdir -p "$d"
