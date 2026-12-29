@@ -5,7 +5,7 @@ import type { Exercise } from '../src/content/types';
 import { runChecks } from '../src/engine/checks';
 import { applyToken } from '../src/engine/token';
 import { vmFolder, vmMarkCommand, vmPrepareScript, vmWriteCommand } from '../src/lib/shell';
-import { RECIPES } from './recipes';
+import { RECIPES, runCommand } from './recipes';
 
 /**
  * Every Docker exercise the browser VM is offered on, one after another on the
@@ -56,11 +56,11 @@ for (const [index, [id, recipe]] of Object.entries(RECIPES).entries()) {
       console.log(`${id} ${(result.ms / 1000).toFixed(1)} s  ${shown.slice(0, 90)}`);
       return result;
     };
-    const ok = async (command: string, options?: { cwd?: string; input?: string }) => {
-      const result = await run(command, options);
+    const succeeded = (command: string, result: Awaited<ReturnType<typeof run>>) => {
       expect(result.exitCode, `${command}\n${result.stdout}\n${result.stderr}`).toBe(0);
       return result.stdout;
     };
+    const ok = async (command: string, options?: { cwd?: string; input?: string }) => succeeded(command, await run(command, options));
     const writeFile = (path: string, content: string) => ok(vmWriteCommand(id, path), { input: content });
 
     await ok(vmPrepareScript(id, token), {});
@@ -69,7 +69,7 @@ for (const [index, [id, recipe]] of Object.entries(RECIPES).entries()) {
 
     const pasted: string[] = [];
     for (const action of recipe(token)) {
-      if ('sh' in action) await ok(action.sh);
+      if ('sh' in action) succeeded(action.sh, await runCommand((command) => run(command), action));
       else if ('write' in action) await writeFile(action.write, applyToken(read(action.from), token));
       else if ('append' in action) await ok(`cat >> ${action.append}`, { cwd: dir, input: `\n${applyToken(read(action.from), token)}` });
       else if ('http' in action) {

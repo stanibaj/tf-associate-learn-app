@@ -451,6 +451,12 @@ machine, so no real network time. Browsers are those of Playwright 1.66.1.
   with `-auto-approve` where a learner would answer `yes`; E3.1 through the
   terminal is `vm-tests/page.spec.ts`. Times: headless Chromium, 2-core amd64,
   production container.
+- **E4.3 can fail an apply with a name conflict.** After `"b"` leaves
+  `count_names`, `by_count[1]` is recreated as `…-c` while `by_count[2]`, which
+  has that name, may still be being removed. The second apply succeeds. It is
+  the exercise, not the VM: Terraform 1.12.2 on real Docker (29.10.2) gave the
+  same error when `"b"` was put back. It failed one CI run; the VM test now
+  applies once more on exactly this error. E4.3 stays supported.
 - **Reload.** `terraform plan` shows no changes after a reload on E3.1 and on
   E4.3 (six containers).
 - **Not offered:** E2.1 (needs the live registry: its own error message and an
