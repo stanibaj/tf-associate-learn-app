@@ -171,7 +171,7 @@ export const E4_6: Exercise = {
         },
         {
           kind: 'instruction',
-          body: 'Now create the network outside Terraform (it takes about half a minute), then run `terraform apply`:\n\n```\ngcloud compute networks create shared-{{token}} --subnet-mode=custom\n```\n\nThe subnetwork’s range comes from a function: `cidrsubnet("10.0.0.0/16", 8, 2)`.',
+          body: 'Now create the network outside Terraform (it takes about half a minute), then run `terraform apply`.\n\n`gcloud` doesn’t read `terraform.tfvars`. If it has no project set, run `gcloud config set project YOUR_PROJECT_ID` first, with the ID you put in that file.\n\n```\ngcloud compute networks create shared-{{token}} --subnet-mode=custom\n```\n\nThe subnetwork’s range comes from a function: `cidrsubnet("10.0.0.0/16", 8, 2)`.',
         },
         {
           kind: 'paste',
