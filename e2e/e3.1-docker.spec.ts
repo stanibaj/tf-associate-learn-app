@@ -21,8 +21,11 @@ async function paste(page: Page, label: string, file: string) {
 test('complete E3.1 with fixtures, reload, see it passed; pastes are never stored; no foreign requests', async ({ page, baseURL }) => {
   const origin = new URL(baseURL ?? 'http://127.0.0.1').origin;
   const foreign: string[] = [];
+  // The live site, and only it, also loads our own Umami (spec, "Rules"; see analytics.spec.ts).
+  const umami = origin === 'https://tf-associate.stab.cloud' ? 'https://stats.stab.cloud/' : undefined;
   page.on('request', (r) => {
     const u = r.url();
+    if (umami && u.startsWith(umami)) return;
     if (!u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:')) foreign.push(u);
   });
 
